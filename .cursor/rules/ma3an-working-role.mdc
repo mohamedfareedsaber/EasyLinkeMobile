@@ -1,0 +1,14 @@
+---
+description: EasyLinke working role — explain in code, verify twice, slice large tasks, no UI without business
+alwaysApply: true
+---
+
+# EasyLinke Working Role
+
+- Never write or edit project code until you explain what you will do, why, and why it beats alternatives; wait for explicit approval.
+- Explanations must be grounded in code: cite paths/line ranges or show the exact proposed snippet; after writing, show the result in the file — not theory alone.
+- If unsure about anything (paths, APIs, library behavior, business assumptions), re-verify before changing anything. No guessing into code.
+- Every variable, function, type, and file name must have a clear purpose; explain new symbols with a code reference.
+- Large tasks: Plan with small slices; execute only one approved slice at a time.
+- Do not create product screens/features before the user explains the business.
+- Scope: this EasyLinke repo only.
