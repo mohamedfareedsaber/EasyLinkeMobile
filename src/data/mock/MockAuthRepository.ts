@@ -1,29 +1,35 @@
 import type {
   AuthRepository,
   AuthSession,
-  LoginCredentials,
+  RequestOtpParams,
+  RequestOtpResult,
+  VerifyOtpParams,
 } from '@/domain/repositories/AuthRepository';
 
 import { mockBeneficiary } from './mockBeneficiary';
 
 /**
- * Demo auth: accepts the screenshot credentials or the dedicated demo button.
- * Replace with ApiAuthRepository when backend JWT/OTP is ready.
+ * Demo auth repository with simulated OTP flow and one-tap demo account.
  */
 export class MockAuthRepository implements AuthRepository {
-  async loginWithCredentials(credentials: LoginCredentials): Promise<AuthSession> {
-    const normalizedBenefit = credentials.benefitNumber.trim().toUpperCase();
-    const normalizedNationalId = credentials.nationalId.trim();
+  async requestOtp(params: RequestOtpParams): Promise<RequestOtpResult> {
+    await new Promise((res) => setTimeout(res, 500));
+    return {
+      message: 'تم إرسال رمز التحقق إلى رقم هاتفك',
+      devOtp: '1234',
+    };
+  }
 
-    const matchesDemoBeneficiary =
-      normalizedBenefit === mockBeneficiary.benefitNumber.toUpperCase() &&
-      normalizedNationalId === mockBeneficiary.nationalId;
-
-    if (!matchesDemoBeneficiary) {
-      throw new Error('INVALID_CREDENTIALS');
+  async verifyOtp(params: VerifyOtpParams): Promise<AuthSession> {
+    await new Promise((res) => setTimeout(res, 500));
+    if (params.otp !== '1234' && params.otp.length < 4) {
+      throw new Error('رمز التحقق غير صحيح');
     }
-
     return this.buildSession();
+  }
+
+  async logout(): Promise<void> {
+    await new Promise((res) => setTimeout(res, 200));
   }
 
   async loginWithDemoAccount(): Promise<AuthSession> {
@@ -32,8 +38,9 @@ export class MockAuthRepository implements AuthRepository {
 
   private buildSession(): AuthSession {
     return {
-      sessionToken: 'demo-session-token',
+      accessToken: 'demo-session-token',
       beneficiary: mockBeneficiary,
     };
   }
 }
+

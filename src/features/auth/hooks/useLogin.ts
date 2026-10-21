@@ -1,77 +1,176 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 
-import { mockRepositories } from '@/data/mock';
+import { repositories } from '@/data';
 import { useAuthSessionStore } from '@/features/auth/session/authSessionStore';
-import { validateLoginFields } from '@/features/auth/domain/loginValidation';
+import {
+  validateNationalId,
+  validateMobile,
+  validateOtp,
+} from '@/features/auth/domain/loginValidation';
+import { ApiError } from '@/core/api/apiClient';
+
+export type LoginStep = 'input' | 'otp';
 
 /**
- * ViewModel for the login screen: form state + actions.
- * Screen stays declarative; this owns side effects and navigation after success.
+ * ViewModel for OTP-based Patient Authentication:
+ * Step 1: National ID + Mobile -> Request OTP
+ * Step 2: Enter OTP -> Verify & Acquire JWT Session Tokens
  */
 export function useLogin() {
   const router = useRouter();
   const setSession = useAuthSessionStore((state) => state.setSession);
 
-  const [benefitNumber, setBenefitNumber] = useState('UHIA-PS-20485931');
-  const [nationalId, setNationalId] = useState('29801011234567');
-  const [fieldErrorKey, setFieldErrorKey] = useState<
-    'errorBenefitRequired' | 'errorNationalId' | 'errorInvalidCredentials' | null
-  >(null);
+  const [step, setStep] = useState<LoginStep>('input');
+  const [nationalId, setNationalId] = useState('29801150102345');
+  const [mobile, setMobile] = useState('01000000000');
+  const [otp, setOtp] = useState('');
+  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [countdown, setCountdown] = useState(0);
 
-  const isBenefitLooksValid =
-    benefitNumber.trim().length > 0 &&
-    benefitNumber.trim().toUpperCase().startsWith('UHIA');
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  async function submitCredentials() {
-    const validationError = validateLoginFields({ benefitNumber, nationalId });
-    if (validationError) {
-      setFieldErrorKey(validationError);
+  useEffect(() => {
+    if (countdown > 0) {
+      timerRef.current = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [countdown]);
+
+  async function submitRequestOtp() {
+    const idErr = validateNationalId(nationalId);
+    if (idErr) {
+      setErrorMessage(idErr);
+      return;
+    }
+
+    const mobileErr = validateMobile(mobile);
+    if (mobileErr) {
+      setErrorMessage(mobileErr);
       return;
     }
 
     setIsSubmitting(true);
-    setFieldErrorKey(null);
+    setErrorMessage(null);
 
     try {
-      const session = await mockRepositories.auth.loginWithCredentials({
-        benefitNumber,
-        nationalId,
+      const result = await repositories.auth.requestOtp({
+        nationalId: nationalId.trim(),
+        mobile: mobile.trim(),
       });
-      setSession(session);
-      router.replace('/(app)/home');
-    } catch {
-      setFieldErrorKey('errorInvalidCredentials');
+
+      if (result.devOtp) {
+        setDevOtp(result.devOtp);
+        setOtp(result.devOtp); // Convenience in test environment
+      }
+
+      setStep('otp');
+      setCountdown(60);
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('تعذر الاتصال بالخادم، يرجى المحاولة لاحقًا');
+      }
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function submitDemoAccount() {
+  async function submitVerifyOtp() {
+    const otpErr = validateOtp(otp);
+    if (otpErr) {
+      setErrorMessage(otpErr);
+      return;
+    }
+
     setIsSubmitting(true);
-    setFieldErrorKey(null);
+    setErrorMessage(null);
 
     try {
-      const session = await mockRepositories.auth.loginWithDemoAccount();
-      setSession(session);
+      const session = await repositories.auth.verifyOtp({
+        nationalId: nationalId.trim(),
+        otp: otp.trim(),
+      });
+
+      setSession({
+        sessionToken: session.accessToken,
+        beneficiary: session.beneficiary,
+      });
+
+      router.replace('/(app)/home');
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('رمز التحقق غير صحيح أو انتهت صلاحيته');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function resendOtp() {
+    if (countdown > 0 || isSubmitting) return;
+    await submitRequestOtp();
+  }
+
+  function backToInput() {
+    setStep('input');
+    setOtp('');
+    setErrorMessage(null);
+  }
+
+  async function submitDemoAccount() {
+    setIsSubmitting(true);
+    setErrorMessage(null);
+
+    try {
+      const session = await repositories.auth.loginWithDemoAccount();
+      setSession({
+        sessionToken: session.accessToken,
+        beneficiary: session.beneficiary,
+      });
       router.replace('/(app)/home');
     } catch {
-      setFieldErrorKey('errorInvalidCredentials');
+      setErrorMessage('تعذر تسجيل الدخول بالحساب التجريبي');
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return {
-    benefitNumber,
-    setBenefitNumber,
+    step,
     nationalId,
     setNationalId,
-    fieldErrorKey,
+    mobile,
+    setMobile,
+    otp,
+    setOtp,
+    devOtp,
+    errorMessage,
     isSubmitting,
-    isBenefitLooksValid,
-    submitCredentials,
+    countdown,
+    submitRequestOtp,
+    submitVerifyOtp,
+    resendOtp,
+    backToInput,
     submitDemoAccount,
   };
 }

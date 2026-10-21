@@ -1,0 +1,1386 @@
+{
+  "info": {
+    "_postman_id": "f23a334c-10e0-5e7d-86ce-c779338a3881",
+    "name": "UHIA – Patient Mobile App API",
+    "description": "واجهة تطبيق المريض (المستفيد) على منصة UHIA.\n\n**الترتيب:** 1.1 ← 1.2 ثم أي طلب من 2 و3.\n\n**الاستجابة دائمًا:** `{ succeeded, message, data, errors }` والرسائل بالعربية الفصحى جاهزة للعرض.\n\n**401** ← استدعِ 1.3 (refresh) ثم أعد الطلب. **429** ← انتظر.\n\nكل البيانات في الأمثلة تجريبية. Generated 2026-10-20 17:15 (Africa/Cairo).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1️⃣ تسجيل الدخول (OTP)",
+      "description": "بدون توكن. الرقم القومي + رقم الموبايل المسجل في المنشأة ← رمز من 6 أرقام ← توكن.",
+      "item": [
+        {
+          "name": "1.1 طلب رمز التحقق",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/auth/request-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "auth",
+                "request-otp"
+              ]
+            },
+            "description": "يرسل رمز تحقق (6 أرقام، صالح 5 دقائق) إلى الموبايل المسجل للرقم القومي.\n\n- الرد واحد سواء كانت البيانات مسجلة أو لا (حماية من تخمين الأرقام).\n- `devOtp` يظهر فقط على بيئة الاختبار (لا يوجد مزود SMS بعد) — **لا تعتمد عليه في التطبيق**.\n- حدود: طلب كل 60 ثانية، و5 طلبات في الساعة لكل رقم قومي ← 429.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nationalId\": \"{{nationalId}}\",\n  \"mobile\": \"{{mobile}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "if (d && d.devOtp) { pm.collectionVariables.set('otp', d.devOtp); console.log('DEV OTP:', d.devOtp); }",
+                  "else console.warn('لا يوجد devOtp: الرمز مكتوب في لوج السيرفر ([DEV SMS]) أو البيانات غير مسجلة.');"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "نجاح",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/auth/request-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "auth",
+                    "request-otp"
+                  ]
+                },
+                "description": "يرسل رمز تحقق (6 أرقام، صالح 5 دقائق) إلى الموبايل المسجل للرقم القومي.\n\n- الرد واحد سواء كانت البيانات مسجلة أو لا (حماية من تخمين الأرقام).\n- `devOtp` يظهر فقط على بيئة الاختبار (لا يوجد مزود SMS بعد) — **لا تعتمد عليه في التطبيق**.\n- حدود: طلب كل 60 ثانية، و5 طلبات في الساعة لكل رقم قومي ← 429.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nationalId\": \"{{nationalId}}\",\n  \"mobile\": \"{{mobile}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": true,\n  \"message\": \"إذا كانت البيانات مسجلة لدينا فسيصلك رمز التحقق على الرقم 010••••••00.\",\n  \"data\": {\n    \"expiresInSeconds\": 300,\n    \"resendAfterSeconds\": 60,\n    \"maskedMobile\": \"010••••••00\",\n    \"devOtp\": \"123456\"\n  },\n  \"errors\": null\n}"
+            },
+            {
+              "name": "رقم قومي غير صحيح",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/auth/request-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "auth",
+                    "request-otp"
+                  ]
+                },
+                "description": "يرسل رمز تحقق (6 أرقام، صالح 5 دقائق) إلى الموبايل المسجل للرقم القومي.\n\n- الرد واحد سواء كانت البيانات مسجلة أو لا (حماية من تخمين الأرقام).\n- `devOtp` يظهر فقط على بيئة الاختبار (لا يوجد مزود SMS بعد) — **لا تعتمد عليه في التطبيق**.\n- حدود: طلب كل 60 ثانية، و5 طلبات في الساعة لكل رقم قومي ← 429.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nationalId\": \"{{nationalId}}\",\n  \"mobile\": \"{{mobile}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Error",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": false,\n  \"message\": \"الرقم القومي غير صحيح؛ يجب أن يتكون من 14 رقمًا.\",\n  \"errors\": [\n    \"الرقم القومي غير صحيح؛ يجب أن يتكون من 14 رقمًا.\"\n  ]\n}"
+            },
+            {
+              "name": "طلبات كثيرة",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/auth/request-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "auth",
+                    "request-otp"
+                  ]
+                },
+                "description": "يرسل رمز تحقق (6 أرقام، صالح 5 دقائق) إلى الموبايل المسجل للرقم القومي.\n\n- الرد واحد سواء كانت البيانات مسجلة أو لا (حماية من تخمين الأرقام).\n- `devOtp` يظهر فقط على بيئة الاختبار (لا يوجد مزود SMS بعد) — **لا تعتمد عليه في التطبيق**.\n- حدود: طلب كل 60 ثانية، و5 طلبات في الساعة لكل رقم قومي ← 429.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nationalId\": \"{{nationalId}}\",\n  \"mobile\": \"{{mobile}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Error",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": false,\n  \"message\": \"يُرجى الانتظار 60 ثانية قبل طلب رمز جديد.\",\n  \"errors\": [\n    \"يُرجى الانتظار 60 ثانية قبل طلب رمز جديد.\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.2 التحقق من الرمز وتسجيل الدخول",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/auth/verify-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "auth",
+                "verify-otp"
+              ]
+            },
+            "description": "يرجع `accessToken` (صلاحية 60 دقيقة) و`refreshToken` (30 يومًا). خزّن الـ refresh token في التخزين الآمن للجهاز (Keychain / Keystore).\n\nأقصى 5 محاولات خاطئة لكل رمز.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nationalId\": \"{{nationalId}}\",\n  \"otp\": \"{{otp}}\",\n  \"deviceName\": \"Postman Test Device\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('accessToken', d.accessToken);",
+                  "pm.collectionVariables.set('refreshToken', d.refreshToken);",
+                  "pm.test('tokens returned', () => { pm.expect(d.accessToken).to.be.ok; pm.expect(d.refreshToken).to.be.ok; });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "نجاح",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/auth/verify-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "auth",
+                    "verify-otp"
+                  ]
+                },
+                "description": "يرجع `accessToken` (صلاحية 60 دقيقة) و`refreshToken` (30 يومًا). خزّن الـ refresh token في التخزين الآمن للجهاز (Keychain / Keystore).\n\nأقصى 5 محاولات خاطئة لكل رمز.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nationalId\": \"{{nationalId}}\",\n  \"otp\": \"{{otp}}\",\n  \"deviceName\": \"Postman Test Device\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": true,\n  \"message\": \"تم تسجيل الدخول بنجاح.\",\n  \"data\": {\n    \"accessToken\": \"<JWT>\",\n    \"accessTokenExpiresAt\": \"2026-10-20T15:10:00Z\",\n    \"refreshToken\": \"<REFRESH_TOKEN>\",\n    \"refreshTokenExpiresAt\": \"2026-11-19T14:10:00Z\",\n    \"patient\": {\n      \"nationalIdMasked\": \"298••••••••345\",\n      \"fullName\": \"مستفيد تجريبي\",\n      \"mobileMasked\": \"010••••••00\",\n      \"coverageStatus\": \"Active\",\n      \"coverageStatusAr\": \"التغطية سارية\",\n      \"lastLoginAt\": \"2026-10-20T14:10:00Z\"\n    }\n  },\n  \"errors\": null\n}"
+            },
+            {
+              "name": "رمز خاطئ",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/auth/verify-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "auth",
+                    "verify-otp"
+                  ]
+                },
+                "description": "يرجع `accessToken` (صلاحية 60 دقيقة) و`refreshToken` (30 يومًا). خزّن الـ refresh token في التخزين الآمن للجهاز (Keychain / Keystore).\n\nأقصى 5 محاولات خاطئة لكل رمز.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nationalId\": \"{{nationalId}}\",\n  \"otp\": \"{{otp}}\",\n  \"deviceName\": \"Postman Test Device\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Error",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": false,\n  \"message\": \"رمز التحقق غير صحيح أو منتهي الصلاحية.\",\n  \"errors\": [\n    \"رمز التحقق غير صحيح أو منتهي الصلاحية.\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "1.3 تجديد الجلسة",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "استدعه عند استلام 401 من أي طلب. الـ refresh token القديم **يُلغى** ويرجع واحد جديد (Rotation) — استبدله فورًا.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('accessToken', d.accessToken);",
+                  "pm.collectionVariables.set('refreshToken', d.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "جلسة منتهية",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/auth/refresh",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "auth",
+                    "refresh"
+                  ]
+                },
+                "description": "استدعه عند استلام 401 من أي طلب. الـ refresh token القديم **يُلغى** ويرجع واحد جديد (Rotation) — استبدله فورًا.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Error",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": false,\n  \"message\": \"انتهت الجلسة؛ يُرجى تسجيل الدخول مرة أخرى.\",\n  \"errors\": [\n    \"انتهت الجلسة؛ يُرجى تسجيل الدخول مرة أخرى.\"\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2️⃣ بيانات المريض",
+      "description": "كل الطلبات بـ Authorization: Bearer {{accessToken}}. المريض يرى بياناته فقط.",
+      "item": [
+        {
+          "name": "2.1 بياناتي",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "نجاح",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "me"
+                  ]
+                },
+                "description": ""
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": true,\n  \"message\": \"تم بنجاح.\",\n  \"data\": {\n    \"nationalIdMasked\": \"298••••••••345\",\n    \"fullName\": \"مستفيد تجريبي\",\n    \"mobileMasked\": \"010••••••00\",\n    \"coverageStatus\": \"Active\",\n    \"coverageStatusAr\": \"التغطية سارية\",\n    \"lastLoginAt\": \"2026-10-20T14:10:00Z\"\n  },\n  \"errors\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.2 وحدتي الصحية (أين عيادتي)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/my-clinic",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "my-clinic"
+              ]
+            },
+            "description": "الوحدة/العيادة المسجل عليها المستفيد في OHC. `latitude/longitude/workingHours` قد تكون null إذا لم تُدخل بعد — اعرض العنوان فقط.\n\n404 = لا توجد وحدة مسجل عليها."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 or 404', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "نجاح",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/my-clinic",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "my-clinic"
+                  ]
+                },
+                "description": "الوحدة/العيادة المسجل عليها المستفيد في OHC. `latitude/longitude/workingHours` قد تكون null إذا لم تُدخل بعد — اعرض العنوان فقط.\n\n404 = لا توجد وحدة مسجل عليها."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": true,\n  \"message\": \"تم بنجاح.\",\n  \"data\": {\n    \"facilityCode\": \"DEMO-CLINIC-01\",\n    \"name\": \"وحدة طب أسرة تجريبية\",\n    \"nameEn\": \"Demo Family Health Unit\",\n    \"facilityType\": \"وحدة / مركز رعاية أولية\",\n    \"address\": \"شارع تجريبي، بورسعيد\",\n    \"phone\": \"0660000000\",\n    \"workingHours\": \"يوميًا 8 ص - 8 م\",\n    \"latitude\": 31.2653,\n    \"longitude\": 32.3019,\n    \"messageAr\": \"أنت مسجل في وحدة طب أسرة تجريبية، والعنوان: شارع تجريبي، بورسعيد.\"\n  },\n  \"errors\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.3 خدماتي وما يلزم سداده",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/services?page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "services"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "الخدمات المضافة للمريض: `kind=order` طلب الطبيب في العيادة، و`kind=authorization` موافقة جهة التنفيذ (معمل/أشعة/صيدلية).\n\n`payment.status`:\n- `free` مجانية\n- `pay` يلزم سداد `amount` جنيه لدى `facility`\n- `pending` لم يتحدد بعد\n- `unknown` لم ترسل OHC القيمة ← اعرض `messageAr`\n- `none` لا شيء (مرفوض/ملغى)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "نجاح",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/services?page=1&pageSize=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "services"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "الخدمات المضافة للمريض: `kind=order` طلب الطبيب في العيادة، و`kind=authorization` موافقة جهة التنفيذ (معمل/أشعة/صيدلية).\n\n`payment.status`:\n- `free` مجانية\n- `pay` يلزم سداد `amount` جنيه لدى `facility`\n- `pending` لم يتحدد بعد\n- `unknown` لم ترسل OHC القيمة ← اعرض `messageAr`\n- `none` لا شيء (مرفوض/ملغى)"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": true,\n  \"message\": \"تم بنجاح.\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": \"6f1c…\",\n        \"kind\": \"authorization\",\n        \"number\": \"AUTH-20261020-0001\",\n        \"referenceNumber\": \"OHC-REF-0001\",\n        \"category\": \"Laboratory\",\n        \"categoryAr\": \"تحاليل معملية\",\n        \"facility\": {\n          \"code\": \"DEMO-LAB-01\",\n          \"name\": \"معمل تجريبي\"\n        },\n        \"status\": \"Approved\",\n        \"statusAr\": \"تمت الموافقة\",\n        \"items\": [\n          {\n            \"code\": \"LAB-CBC\",\n            \"name\": \"صورة دم كاملة\",\n            \"quantity\": 1,\n            \"approvedQuantity\": 1,\n            \"status\": \"approved\"\n          }\n        ],\n        \"payment\": {\n          \"status\": \"pay\",\n          \"amount\": 25,\n          \"currency\": \"EGP\",\n          \"messageAr\": \"يلزمك سداد مساهمة قدرها 25 جنيه لدى معمل تجريبي.\"\n        },\n        \"validUntil\": \"2026-11-19T00:00:00Z\",\n        \"createdAt\": \"2026-10-20T12:00:00Z\",\n        \"updatedAt\": \"2026-10-20T12:05:00Z\"\n      },\n      {\n        \"id\": \"2a9d…\",\n        \"kind\": \"order\",\n        \"number\": \"ORD-20261020-0001\",\n        \"referenceNumber\": \"OHC-REF-0001\",\n        \"category\": \"Laboratory\",\n        \"categoryAr\": \"تحاليل معملية\",\n        \"facility\": {\n          \"code\": \"DEMO-CLINIC-01\",\n          \"name\": \"وحدة طب أسرة تجريبية\"\n        },\n        \"status\": \"Approved\",\n        \"statusAr\": \"تمت الموافقة\",\n        \"items\": [\n          {\n            \"code\": \"LAB-CBC\",\n            \"name\": \"صورة دم كاملة\",\n            \"quantity\": 1,\n            \"approvedQuantity\": null,\n            \"status\": null\n          }\n        ],\n        \"payment\": {\n          \"status\": \"pending\",\n          \"amount\": null,\n          \"currency\": \"EGP\",\n          \"messageAr\": \"سيتم تحديد قيمة المساهمة (إن وجدت) عند تنفيذ الخدمة لدى جهة التنفيذ.\"\n        },\n        \"validUntil\": \"2026-11-19T00:00:00Z\",\n        \"createdAt\": \"2026-10-20T11:50:00Z\",\n        \"updatedAt\": null\n      }\n    ],\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"totalCount\": 2\n  },\n  \"errors\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "2.4 إحالاتي",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/referrals?page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "referrals"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "`expiresAt` و`daysRemaining`: الإحالة لا تُستخدم بعد انتهاء صلاحيتها. `acceptedAt` = المنشأة التي استقبلت الإحالة."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "نجاح",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/referrals?page=1&pageSize=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "referrals"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "`expiresAt` و`daysRemaining`: الإحالة لا تُستخدم بعد انتهاء صلاحيتها. `acceptedAt` = المنشأة التي استقبلت الإحالة."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": true,\n  \"message\": \"تم بنجاح.\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": \"9b3e…\",\n        \"referralNumber\": \"REF-20261020-0001\",\n        \"authorizationReference\": \"OHC-REF-0002\",\n        \"type\": \"Specialty\",\n        \"typeAr\": \"إحالة لرأي تخصصي\",\n        \"specialty\": \"Cardiology\",\n        \"status\": \"Approved\",\n        \"statusAr\": \"تمت الموافقة\",\n        \"referringFacility\": {\n          \"code\": \"DEMO-CLINIC-01\",\n          \"name\": \"وحدة طب أسرة تجريبية\"\n        },\n        \"acceptedAt\": null,\n        \"approvedAt\": \"2026-10-20T12:00:00Z\",\n        \"expiresAt\": \"2026-11-03T12:00:00Z\",\n        \"daysRemaining\": 14,\n        \"isExpired\": false,\n        \"messageAr\": \"توجّه إلى المنشأة المحال إليها لتلقي الخدمة قبل 2026/11/03.\",\n        \"createdAt\": \"2026-10-20T11:55:00Z\"\n      }\n    ],\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"totalCount\": 1\n  },\n  \"errors\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3️⃣ الإشعارات (Polling)",
+      "description": "التطبيق يسأل كل `pollAfterSeconds` (60 ثانية) أثناء فتحه. للعداد استخدم unread-count (أخف).",
+      "item": [
+        {
+          "name": "3.1 كل الإشعارات",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/notifications?page=1&pageSize=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "`category`: service_added | service_approved | service_rejected | service_cancelled | referral_approved | referral_rejected | referral_accepted | referral_expiring"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "if (d.items.length) { pm.collectionVariables.set('notificationId', d.items[0].id); pm.collectionVariables.set('lastSeen', d.items[0].createdAt); }"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "نجاح",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/notifications?page=1&pageSize=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "notifications"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "`category`: service_added | service_approved | service_rejected | service_cancelled | referral_approved | referral_rejected | referral_accepted | referral_expiring"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": true,\n  \"message\": \"تم بنجاح.\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": \"c41f…\",\n        \"category\": \"service_approved\",\n        \"title\": \"تمت موافقة التأمين الصحي على الخدمة\",\n        \"body\": \"وافقت منظومة التأمين الصحي الشامل على تحاليل معملية (صورة دم كاملة) لدى معمل تجريبي. يلزمك سداد مساهمة قدرها 25 جنيه لدى معمل تجريبي.\",\n        \"sourceType\": \"authorization\",\n        \"sourceId\": \"6f1c…\",\n        \"facilityName\": \"معمل تجريبي\",\n        \"paymentStatus\": \"pay\",\n        \"patientShareAmount\": 25,\n        \"validUntil\": \"2026-11-19T00:00:00Z\",\n        \"isRead\": false,\n        \"createdAt\": \"2026-10-20T12:06:00Z\"\n      }\n    ],\n    \"unreadCount\": 1,\n    \"page\": 1,\n    \"pageSize\": 20,\n    \"totalCount\": 1,\n    \"pollAfterSeconds\": 60\n  },\n  \"errors\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.2 الجديد فقط منذ آخر مرة (Polling)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/notifications?since={{lastSeen}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "since",
+                  "value": "{{lastSeen}}"
+                }
+              ]
+            },
+            "description": "مرّر `createdAt` لأحدث إشعار عندك في `since` لتحصل على الجديد فقط."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.3 عدد غير المقروء",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/notifications/unread-count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "notifications",
+                "unread-count"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "نجاح",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/patient-app/notifications/unread-count",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "patient-app",
+                    "notifications",
+                    "unread-count"
+                  ]
+                },
+                "description": ""
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"succeeded\": true,\n  \"message\": \"تم بنجاح.\",\n  \"data\": {\n    \"unreadCount\": 3,\n    \"pollAfterSeconds\": 60\n  },\n  \"errors\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "3.4 تعليم إشعار كمقروء",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 or 404', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.5 تعليم الكل كمقروء",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4️⃣ إنهاء الجلسة",
+      "item": [
+        {
+          "name": "4.1 تسجيل الخروج",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "يلغي الـ refresh token على السيرفر. احذف التوكنات من الجهاز بعدها.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5️⃣ حالات الخطأ (للتجربة)",
+      "item": [
+        {
+          "name": "5.1 بدون توكن ← 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "me"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.2 رقم قومي غير صحيح ← 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/auth/request-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "auth",
+                "request-otp"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nationalId\": \"123\",\n  \"mobile\": \"{{mobile}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5.3 رمز خاطئ ← 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/patient-app/auth/verify-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "patient-app",
+                "auth",
+                "verify-otp"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nationalId\": \"{{nationalId}}\",\n  \"otp\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 or 429', () => pm.expect(pm.response.code).to.be.oneOf([400, 429]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://196.218.246.250:2121/UHIA_BE"
+    },
+    {
+      "key": "nationalId",
+      "value": "29801150102345"
+    },
+    {
+      "key": "mobile",
+      "value": "01000000000"
+    },
+    {
+      "key": "otp",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "lastSeen",
+      "value": "2026-01-01T00:00:00Z"
+    }
+  ]
+}

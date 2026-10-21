@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { fonts, radii, spacing, useThemeStore } from '@/core/theme';
 import { useAuthSessionStore } from '@/features/auth/session/authSessionStore';
+import { repositories } from '@/data';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
 import { AccountHeroCard } from '../components/AccountHeroCard';
 import { AccountMenuSection, type AccountMenuItem } from '../components/AccountMenuSection';
@@ -41,7 +42,9 @@ export function AccountScreen() {
 
   const handleLogoutConfirm = () => {
     setLogoutModalVisible(false);
-    clearSession();
+    void repositories.auth.logout().finally(() => {
+      clearSession();
+    });
   };
 
   // Section 1: ملف الانتفاع

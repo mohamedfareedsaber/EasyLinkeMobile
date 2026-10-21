@@ -1,24 +1,40 @@
 /**
- * Pure validation for login fields — no React, easy to unit-test later.
- * Returns an i18n key suffix under `login.*` or null when valid.
+ * Pure validation for patient authentication fields.
  */
-export type LoginFieldErrorKey =
-  | 'errorBenefitRequired'
-  | 'errorNationalId'
-  | null;
+export type LoginValidationError = {
+  field?: 'nationalId' | 'mobile' | 'otp';
+  message: string;
+} | null;
 
-export function validateLoginFields(input: {
-  benefitNumber: string;
-  nationalId: string;
-}): LoginFieldErrorKey {
-  if (input.benefitNumber.trim().length === 0) {
-    return 'errorBenefitRequired';
+export function validateNationalId(nationalId: string): string | null {
+  const digits = nationalId.replace(/\D/g, '');
+  if (!digits) {
+    return 'يرجى إدخال الرقم القومي';
   }
-
-  const digitsOnly = input.nationalId.replace(/\D/g, '');
-  if (digitsOnly.length !== 14) {
-    return 'errorNationalId';
+  if (digits.length !== 14) {
+    return 'الرقم القومي يجب أن يتكون من 14 رقمًا';
   }
+  return null;
+}
 
+export function validateMobile(mobile: string): string | null {
+  const digits = mobile.replace(/\D/g, '');
+  if (!digits) {
+    return 'يرجى إدخال رقم الهاتف المحمول';
+  }
+  if (digits.length !== 11 || !/^(010|011|012|015)/.test(digits)) {
+    return 'رقم الموبايل يجب أن يبدأ بـ 01 ويتكون من 11 رقمًا';
+  }
+  return null;
+}
+
+export function validateOtp(otp: string): string | null {
+  const trimmed = otp.trim();
+  if (!trimmed) {
+    return 'يرجى إدخال رمز التحقق';
+  }
+  if (trimmed.length < 4) {
+    return 'رمز التحقق غير مكتمل';
+  }
   return null;
 }

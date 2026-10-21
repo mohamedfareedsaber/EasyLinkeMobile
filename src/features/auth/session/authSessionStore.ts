@@ -1,16 +1,15 @@
 import { create } from 'zustand';
 
 import type { BeneficiaryProfile } from '@/domain/repositories/BeneficiaryRepository';
+import { tokenStorage } from '@/core/auth/tokenStorage';
+import { setOnUnauthorizedCallback } from '@/core/api/apiClient';
+import { env } from '@/core/config/env';
 import { mockBeneficiary } from '@/data/mock/mockBeneficiary';
 
-/**
- * Client-only session state after login.
- * Not server cache — TanStack Query will own lists later; this owns "am I signed in?".
- */
 type AuthSessionState = {
   sessionToken: string | null;
   beneficiary: BeneficiaryProfile | null;
-  /** True after splash finished its intro animation once this cold start */
+  isLoadingSession: boolean;
   hasSeenIntroThisLaunch: boolean;
   setSession: (input: {
     sessionToken: string;
@@ -18,14 +17,40 @@ type AuthSessionState = {
   }) => void;
   clearSession: () => void;
   markIntroSeen: () => void;
+  initSession: () => Promise<void>;
 };
 
 export const useAuthSessionStore = create<AuthSessionState>((set) => ({
-  sessionToken: __DEV__ ? 'demo-session-token' : null,
-  beneficiary: __DEV__ ? mockBeneficiary : null,
+  sessionToken: env.isDemoMode ? 'demo-session-token' : null,
+  beneficiary: env.isDemoMode ? mockBeneficiary : null,
+  isLoadingSession: true,
   hasSeenIntroThisLaunch: true,
   setSession: ({ sessionToken, beneficiary }) =>
-    set({ sessionToken, beneficiary }),
-  clearSession: () => set({ sessionToken: null, beneficiary: null }),
+    set({ sessionToken, beneficiary, isLoadingSession: false }),
+  clearSession: () => {
+    void tokenStorage.clearTokens();
+    set({ sessionToken: null, beneficiary: null, isLoadingSession: false });
+  },
   markIntroSeen: () => set({ hasSeenIntroThisLaunch: true }),
+  initSession: async () => {
+    try {
+      const storedToken = await tokenStorage.getStoredAccessToken();
+      if (storedToken) {
+        set({ sessionToken: storedToken, isLoadingSession: false });
+      } else {
+        set({
+          sessionToken: env.isDemoMode ? 'demo-session-token' : null,
+          beneficiary: env.isDemoMode ? mockBeneficiary : null,
+          isLoadingSession: false,
+        });
+      }
+    } catch {
+      set({ sessionToken: null, beneficiary: null, isLoadingSession: false });
+    }
+  },
 }));
+
+// Automatically clear session if an API call fails with 401 and refresh token is invalid
+setOnUnauthorizedCallback(() => {
+  useAuthSessionStore.getState().clearSession();
+});

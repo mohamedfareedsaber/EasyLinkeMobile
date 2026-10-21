@@ -1,30 +1,41 @@
 import type { BeneficiaryProfile } from '@/domain/repositories/BeneficiaryRepository';
 
-/**
- * Credentials the login form collects — names match product fields, not API jargon.
- */
-export type LoginCredentials = {
-  /** رقم الانتفاع */
-  benefitNumber: string;
-  /** الرقم القومي — 14 digits when valid */
+export type RequestOtpParams = {
+  /** الرقم القومي — 14 digits */
   nationalId: string;
+  /** رقم الموبايل المسجل لدى المنشأة */
+  mobile: string;
+};
+
+export type RequestOtpResult = {
+  message: string;
+  /** Available only in test environment */
+  devOtp?: string;
+};
+
+export type VerifyOtpParams = {
+  nationalId: string;
+  otp: string;
+  deviceName?: string;
 };
 
 /**
  * Result of a successful login attempt.
- * `sessionToken` is opaque; demo uses a fake string until real auth exists.
  */
 export type AuthSession = {
-  sessionToken: string;
+  accessToken: string;
+  refreshToken?: string;
   beneficiary: BeneficiaryProfile;
 };
 
 /**
  * Port for authentication.
- * UI calls this via a use-case/hook — never talks to mock/API directly.
  */
 export interface AuthRepository {
-  loginWithCredentials(credentials: LoginCredentials): Promise<AuthSession>;
-  /** One-tap demo path from the login screen secondary button */
+  requestOtp(params: RequestOtpParams): Promise<RequestOtpResult>;
+  verifyOtp(params: VerifyOtpParams): Promise<AuthSession>;
+  logout(): Promise<void>;
+  /** One-tap demo path */
   loginWithDemoAccount(): Promise<AuthSession>;
 }
+

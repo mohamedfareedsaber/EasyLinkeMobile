@@ -34,13 +34,21 @@ export function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { colors, isDark, toggleTheme } = useThemeStore();
   const {
-    benefitNumber,
-    setBenefitNumber,
+    step,
     nationalId,
     setNationalId,
-    fieldErrorKey,
+    mobile,
+    setMobile,
+    otp,
+    setOtp,
+    devOtp,
+    errorMessage,
     isSubmitting,
-    submitCredentials,
+    countdown,
+    submitRequestOtp,
+    submitVerifyOtp,
+    resendOtp,
+    backToInput,
     submitDemoAccount,
   } = useLogin();
 
@@ -135,113 +143,251 @@ export function LoginScreen() {
               { backgroundColor: isDark ? 'rgba(38, 208, 206, 0.16)' : '#E0F7FA' },
             ]}
           >
-            <Ionicons name="shield-checkmark-outline" size={24} color="#00838F" />
+            <Ionicons
+              name={step === 'otp' ? 'key-outline' : 'shield-checkmark-outline'}
+              size={24}
+              color="#00838F"
+            />
           </View>
 
           <Text style={[styles.welcome, { color: isDark ? '#FFFFFF' : '#082531' }]}>
-            {t('login.welcome')}
+            {step === 'otp' ? t('login.otpLabel') : t('login.welcome')}
           </Text>
           <Text style={[styles.welcomeSubtitle, { color: isDark ? colors.textMuted : '#64748B' }]}>
-            {t('login.welcomeSubtitle')}
+            {step === 'otp'
+              ? t('login.sentTo', { mobile })
+              : t('login.welcomeSubtitle')}
           </Text>
 
-          {/* Benefit Number */}
-          <Text style={[styles.label, { color: isDark ? '#FFFFFF' : '#082531' }]}>
-            {t('login.benefitNumberLabel')}
-          </Text>
-          <View
-            style={[
-              styles.inputRow,
-              {
-                backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
-                borderColor: isDark ? colors.border : '#E2E8F0',
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.inputBadge,
-                { backgroundColor: isDark ? 'rgba(38, 208, 206, 0.15)' : '#E0F7FA' },
-              ]}
-            >
-              <Ionicons name="shield-checkmark-outline" size={17} color="#00838F" />
-            </View>
-            <TextInput
-              value={benefitNumber}
-              onChangeText={setBenefitNumber}
-              placeholder={t('login.benefitNumberPlaceholder')}
-              placeholderTextColor={isDark ? colors.textMuted : '#94A3B8'}
-              autoCapitalize="characters"
-              style={[
-                styles.input,
-                {
-                  color: isDark ? '#FFFFFF' : '#082531',
-                  textAlign: isRtl ? 'right' : 'left',
-                },
-              ]}
-            />
-          </View>
+          {step === 'input' ? (
+            <>
+              {/* National ID */}
+              <Text style={[styles.label, { color: isDark ? '#FFFFFF' : '#082531' }]}>
+                {t('login.nationalIdLabel')}
+              </Text>
+              <View
+                style={[
+                  styles.inputRow,
+                  {
+                    backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
+                    borderColor: isDark ? colors.border : '#E2E8F0',
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.inputBadge,
+                    { backgroundColor: isDark ? 'rgba(38, 208, 206, 0.15)' : '#E0F7FA' },
+                  ]}
+                >
+                  <Ionicons name="id-card-outline" size={17} color="#00838F" />
+                </View>
+                <TextInput
+                  value={nationalId}
+                  onChangeText={setNationalId}
+                  placeholder={t('login.nationalIdPlaceholder')}
+                  placeholderTextColor={isDark ? colors.textMuted : '#94A3B8'}
+                  keyboardType="number-pad"
+                  maxLength={14}
+                  style={[
+                    styles.input,
+                    {
+                      color: isDark ? '#FFFFFF' : '#082531',
+                      textAlign: isRtl ? 'right' : 'left',
+                    },
+                  ]}
+                />
+              </View>
 
-          {/* National ID */}
-          <Text style={[styles.label, { color: isDark ? '#FFFFFF' : '#082531' }]}>
-            {t('login.nationalIdLabel')}
-          </Text>
-          <View
-            style={[
-              styles.inputRow,
-              {
-                backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
-                borderColor: isDark ? colors.border : '#E2E8F0',
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.inputBadge,
-                { backgroundColor: isDark ? 'rgba(38, 208, 206, 0.15)' : '#E0F7FA' },
-              ]}
-            >
-              <Ionicons name="id-card-outline" size={17} color="#00838F" />
-            </View>
-            <TextInput
-              value={nationalId}
-              onChangeText={setNationalId}
-              placeholder={t('login.nationalIdPlaceholder')}
-              placeholderTextColor={isDark ? colors.textMuted : '#94A3B8'}
-              keyboardType="number-pad"
-              maxLength={14}
-              style={[
-                styles.input,
-                {
-                  color: isDark ? '#FFFFFF' : '#082531',
-                  textAlign: isRtl ? 'right' : 'left',
-                },
-              ]}
-            />
-          </View>
+              {/* Mobile Number */}
+              <Text style={[styles.label, { color: isDark ? '#FFFFFF' : '#082531' }]}>
+                {t('login.mobileLabel')}
+              </Text>
+              <View
+                style={[
+                  styles.inputRow,
+                  {
+                    backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
+                    borderColor: isDark ? colors.border : '#E2E8F0',
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.inputBadge,
+                    { backgroundColor: isDark ? 'rgba(38, 208, 206, 0.15)' : '#E0F7FA' },
+                  ]}
+                >
+                  <Ionicons name="call-outline" size={17} color="#00838F" />
+                </View>
+                <TextInput
+                  value={mobile}
+                  onChangeText={setMobile}
+                  placeholder={t('login.mobilePlaceholder')}
+                  placeholderTextColor={isDark ? colors.textMuted : '#94A3B8'}
+                  keyboardType="phone-pad"
+                  maxLength={11}
+                  style={[
+                    styles.input,
+                    {
+                      color: isDark ? '#FFFFFF' : '#082531',
+                      textAlign: isRtl ? 'right' : 'left',
+                    },
+                  ]}
+                />
+              </View>
 
-          {fieldErrorKey ? (
-            <Text style={styles.error}>{t(`login.${fieldErrorKey}`)}</Text>
-          ) : null}
+              {errorMessage ? (
+                <Text style={styles.error}>{errorMessage}</Text>
+              ) : null}
 
-          {/* Submit Button */}
-          <Pressable
-            style={[
-              styles.primaryButton,
-              { backgroundColor: isDark ? colors.accent : '#072E3D' },
-              isSubmitting && styles.buttonDisabled,
-            ]}
-            disabled={isSubmitting}
-            onPress={() => {
-              void submitCredentials();
-            }}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryButtonText}>{t('login.submit')}</Text>
-            )}
-          </Pressable>
+              {/* Submit Button */}
+              <Pressable
+                style={[
+                  styles.primaryButton,
+                  { backgroundColor: isDark ? colors.accent : '#072E3D' },
+                  isSubmitting && styles.buttonDisabled,
+                ]}
+                disabled={isSubmitting}
+                onPress={() => {
+                  void submitRequestOtp();
+                }}
+              >
+                {isSubmitting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryButtonText}>{t('login.requestOtp')}</Text>
+                )}
+              </Pressable>
+            </>
+          ) : (
+            <>
+              {/* Recipient summary pill with Edit button */}
+              <View
+                style={[
+                  styles.summaryCard,
+                  {
+                    backgroundColor: isDark ? 'rgba(38, 208, 206, 0.08)' : '#E0F7FA',
+                    borderColor: isDark ? 'rgba(38, 208, 206, 0.25)' : '#B2EBF2',
+                  },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.summaryPhone, { color: isDark ? '#FFFFFF' : '#006064' }]}>
+                    {mobile}
+                  </Text>
+                  <Text style={[styles.summaryId, { color: isDark ? colors.textMuted : '#00838F' }]}>
+                    {t('login.nationalIdLabel')}: {nationalId}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={backToInput}
+                  style={styles.editButton}
+                  hitSlop={8}
+                >
+                  <Ionicons name="pencil-outline" size={14} color="#00838F" />
+                  <Text style={styles.editButtonText}>{t('login.editPhone')}</Text>
+                </Pressable>
+              </View>
+
+              {/* Test OTP Hint badge if devOtp present */}
+              {devOtp ? (
+                <View style={styles.devOtpBadge}>
+                  <Text style={styles.devOtpText}>
+                    {t('login.devOtpBadge')} {devOtp}
+                  </Text>
+                </View>
+              ) : null}
+
+              {/* OTP Input */}
+              <Text style={[styles.label, { color: isDark ? '#FFFFFF' : '#082531' }]}>
+                {t('login.otpLabel')}
+              </Text>
+              <View
+                style={[
+                  styles.inputRow,
+                  {
+                    backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
+                    borderColor: isDark ? colors.border : '#E2E8F0',
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.inputBadge,
+                    { backgroundColor: isDark ? 'rgba(38, 208, 206, 0.15)' : '#E0F7FA' },
+                  ]}
+                >
+                  <Ionicons name="lock-closed-outline" size={17} color="#00838F" />
+                </View>
+                <TextInput
+                  value={otp}
+                  onChangeText={setOtp}
+                  placeholder={t('login.otpPlaceholder')}
+                  placeholderTextColor={isDark ? colors.textMuted : '#94A3B8'}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  style={[
+                    styles.input,
+                    {
+                      color: isDark ? '#FFFFFF' : '#082531',
+                      textAlign: 'center',
+                      letterSpacing: 6,
+                      fontSize: 18,
+                      fontWeight: '700',
+                    },
+                  ]}
+                />
+              </View>
+
+              {/* Resend OTP button / timer */}
+              <View style={styles.resendRow}>
+                <Pressable
+                  disabled={countdown > 0 || isSubmitting}
+                  onPress={() => void resendOtp()}
+                >
+                  <Text
+                    style={[
+                      styles.resendText,
+                      {
+                        color:
+                          countdown > 0
+                            ? (isDark ? colors.textMuted : '#94A3B8')
+                            : (isDark ? colors.accent : '#00838F'),
+                      },
+                    ]}
+                  >
+                    {countdown > 0
+                      ? t('login.resendIn', { count: countdown })
+                      : t('login.resendOtp')}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {errorMessage ? (
+                <Text style={styles.error}>{errorMessage}</Text>
+              ) : null}
+
+              {/* Verify Button */}
+              <Pressable
+                style={[
+                  styles.primaryButton,
+                  { backgroundColor: isDark ? colors.accent : '#072E3D' },
+                  isSubmitting && styles.buttonDisabled,
+                ]}
+                disabled={isSubmitting}
+                onPress={() => {
+                  void submitVerifyOtp();
+                }}
+              >
+                {isSubmitting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryButtonText}>{t('login.verifyAndLogin')}</Text>
+                )}
+              </Pressable>
+            </>
+          )}
 
           {/* Demo Account Button */}
           <Pressable
@@ -496,6 +642,63 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: {
     opacity: 0.7,
+  },
+  summaryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginTop: 4,
+    marginBottom: 6,
+  },
+  summaryPhone: {
+    fontSize: 15,
+    fontFamily: fonts.bold,
+  },
+  summaryId: {
+    fontSize: 12,
+    fontFamily: fonts.medium,
+    marginTop: 2,
+  },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E0F7FA',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: radii.sm,
+  },
+  editButtonText: {
+    fontSize: 12,
+    fontFamily: fonts.semiBold,
+    color: '#00838F',
+  },
+  devOtpBadge: {
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+    borderWidth: 1,
+    borderRadius: radii.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    alignSelf: 'center',
+    marginBottom: 6,
+  },
+  devOtpText: {
+    color: '#D97706',
+    fontSize: 12,
+    fontFamily: fonts.bold,
+  },
+  resendRow: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+  },
+  resendText: {
+    fontSize: 13,
+    fontFamily: fonts.semiBold,
   },
 });
 

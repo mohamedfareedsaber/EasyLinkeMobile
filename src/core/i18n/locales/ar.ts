@@ -34,12 +34,23 @@ export const ar = {
     benefitNumberLabel: 'رقم الانتفاع',
     benefitNumberPlaceholder: 'UHIA-PS-20485931',
     nationalIdLabel: 'الرقم القومي',
-    nationalIdPlaceholder: 'أدخل الرقم القومي المكوّن من 14 رقم',
+    nationalIdPlaceholder: 'أدخل الرقم القومي (14 رقم)',
+    mobileLabel: 'رقم الهاتف المحمول',
+    mobilePlaceholder: '01000000000 (المسجل لدى المنشأة)',
+    requestOtp: 'إرسال رمز التحقق (OTP)',
+    otpLabel: 'رمز التحقق',
+    otpPlaceholder: 'أدخل الرمز المرسل لهاتفك',
+    verifyAndLogin: 'تأكيد وتسجيل الدخول',
+    resendOtp: 'إعادة إرسال الرمز',
+    resendIn: 'إعادة الإرسال بعد {{count}} ثانية',
+    editPhone: 'تعديل البيانات',
+    sentTo: 'تم إرسال الرمز إلى {{mobile}}',
+    devOtpBadge: 'رمز الاختبار التجريبي:',
     submit: 'الدخول إلى حسابي',
-    demoAccount: 'استخدام الحساب التجريبي',
+    demoAccount: 'استخدام الحساب التجريبي السريع',
     errorBenefitRequired: 'أدخل رقم الانتفاع',
     errorNationalId: 'الرقم القومي يجب أن يكون 14 رقمًا',
-    errorInvalidCredentials: 'بيانات الدخول غير صحيحة (وضع تجريبي)',
+    errorInvalidCredentials: 'بيانات الدخول غير صحيحة',
   },
   appShell: {
     loggedInTitle: 'تم تسجيل الدخول',
@@ -113,6 +124,17 @@ export type TranslationDictionary = {
     benefitNumberPlaceholder: string;
     nationalIdLabel: string;
     nationalIdPlaceholder: string;
+    mobileLabel: string;
+    mobilePlaceholder: string;
+    requestOtp: string;
+    otpLabel: string;
+    otpPlaceholder: string;
+    verifyAndLogin: string;
+    resendOtp: string;
+    resendIn: string;
+    editPhone: string;
+    sentTo: string;
+    devOtpBadge: string;
     submit: string;
     demoAccount: string;
     errorBenefitRequired: string;
