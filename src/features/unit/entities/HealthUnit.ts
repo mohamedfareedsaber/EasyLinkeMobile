@@ -20,6 +20,10 @@ export type HealthUnit = {
     name: string;
     title: string;
     clinicName: string;
+    roomNumber?: string;
+    phone?: string;
+    extension?: string;
+    consultationHours?: string;
     nextAvailableSlot: string;
     scheduleDays: string;
     lastVisitDate: string;

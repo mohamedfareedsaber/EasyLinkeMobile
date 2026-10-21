@@ -18,6 +18,11 @@ import { DigitalInsuranceCard } from '@/features/home/components/DigitalInsuranc
 import { NextAppointmentCard } from '@/features/home/components/NextAppointmentCard';
 import { RequestSummaryCard } from '@/features/home/components/RequestSummaryCard';
 import { useHomeDashboard } from '@/features/home/hooks/useHomeDashboard';
+import { mockActiveRequests } from '@/data/mock/mockHomeDashboard';
+import { RequestDetailModal } from '@/features/requests/components/RequestDetailModal';
+import type { MedicalRequest } from '@/features/requests/entities/MedicalRequest';
+import { mockMedicalRequests } from '@/features/requests/mock/mockRequestsData';
+import type { ServiceRequest } from '@/domain/entities/ServiceRequest';
 
 import { useState } from 'react';
 import { useNotificationsStore } from '@/core/notifications/notificationsStore';
@@ -39,6 +44,65 @@ export function HomeScreen() {
 
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const unreadCount = useNotificationsStore((state) => state.unreadCount);
+  const [selectedDetailRequest, setSelectedDetailRequest] = useState<MedicalRequest | null>(null);
+
+  const handleOpenRequestDetail = (req: ServiceRequest) => {
+    const matching = mockMedicalRequests.find((m) => m.id === req.id);
+    if (matching) {
+      setSelectedDetailRequest(matching);
+    } else {
+      setSelectedDetailRequest({
+        id: req.id,
+        title: req.title,
+        category: req.category,
+        iconName: 'scan-outline',
+        status: req.status,
+        statusLabel: req.statusBadgeLabel || 'تمت الموافقة الطبية',
+        statusColor: req.status === 'approved' ? '#059669' : '#00838F',
+        statusBg: req.status === 'approved' ? '#ECFDF5' : '#E0F7FA',
+        stepsDone: req.stepsDone,
+        stepsTotal: req.stepsTotal,
+        currentStepDescription: req.stepDescription || '',
+        providerName: req.providerName,
+        providerAddress: 'ش الشهيد عاطف السادات، حي المناخ، بورسعيد',
+        providerPhone: '0663248900',
+        referralUnit: req.issuedUnitName || 'وحدة طب أسرة العرب',
+        doctorName: 'د. سارة أحمد الشربيني',
+        issueDate: '18 أكتوبر 2026',
+        expiryDate: req.expiryDate || '18 نوفمبر 2026 (سارية)',
+        urgency: 'عاجل',
+        preparationNotes: [
+          'الصيام التام عن الطعام لمدة 4 إلى 6 ساعات قبل موعد الفحص.',
+          'نزع كافة المتعلقات المعدنية والحلي والساعات قبل الدخول لغرفة الرنين.',
+          'إحضار بطاقة الرقم القومي وبطاقة التأمين الصحي الشامل والتقارير السابقة إن وجدت.',
+        ],
+        journey: [
+          {
+            stepNumber: 1,
+            title: 'الفحص والتحويل من طبيب الأسرة',
+            subtitle: req.issuedUnitName || 'وحدة طب أسرة العرب',
+            date: '18 أكتوبر 2026 • 10:15 ص',
+            completed: true,
+          },
+          {
+            stepNumber: 2,
+            title: 'اعتماد الموافقة الطبية المركزية',
+            subtitle: 'الهيئة العامة للتأمين الصحي الشامل (UHIA)',
+            date: '19 أكتوبر 2026 • 02:40 م',
+            completed: true,
+          },
+          {
+            stepNumber: 3,
+            title: 'إجراء الفحص واستلام التقرير الرقمي',
+            subtitle: req.providerName || 'مركز النيل للأشعة التخصصي',
+            date: 'بانتظار الحضور خلال فترة الصلاحية',
+            completed: false,
+            isCurrent: true,
+          },
+        ],
+      });
+    }
+  };
 
   if (isLoading || !dashboard || !beneficiary) {
     return (
@@ -110,24 +174,30 @@ export function HomeScreen() {
             ]}
             onPress={() => router.push('/(app)/requests')}
           >
-            <Ionicons name="chevron-back" size={14} color="#00838F" />
             <Text style={styles.viewAllText}>{t('home.viewAll')}</Text>
+            <Ionicons name="chevron-back" size={14} color="#00838F" />
           </Pressable>
         </View>
 
         <View style={styles.requestsList}>
-          {dashboard.activeRequests.map((request) => (
-            <RequestSummaryCard
-              key={request.id}
-              request={request}
-              providerLabel={t('home.provider')}
-              contributionLabel={t('home.contribution')}
-              stepsProgressLabel={t('home.stepsProgress', {
-                done: request.stepsDone,
-                total: request.stepsTotal,
-              })}
-            />
-          ))}
+          {(dashboard.activeRequests && dashboard.activeRequests.length >= 2
+            ? dashboard.activeRequests
+            : mockActiveRequests
+          )
+            .slice(0, 2)
+            .map((request) => (
+              <RequestSummaryCard
+                key={request.id}
+                request={request}
+                providerLabel={t('home.provider')}
+                contributionLabel={t('home.contribution')}
+                stepsProgressLabel={t('home.stepsProgress', {
+                  done: request.stepsDone,
+                  total: request.stepsTotal,
+                })}
+                onPress={() => handleOpenRequestDetail(request)}
+              />
+            ))}
         </View>
 
         <AccountSummaryGrid
@@ -157,6 +227,12 @@ export function HomeScreen() {
       <NotificationsModal
         visible={notificationsVisible}
         onClose={() => setNotificationsVisible(false)}
+      />
+
+      <RequestDetailModal
+        visible={!!selectedDetailRequest}
+        request={selectedDetailRequest}
+        onClose={() => setSelectedDetailRequest(null)}
       />
     </View>
   );

@@ -15,14 +15,17 @@ export class MockAuthRepository implements AuthRepository {
   async requestOtp(params: RequestOtpParams): Promise<RequestOtpResult> {
     await new Promise((res) => setTimeout(res, 500));
     return {
-      message: 'تم إرسال رمز التحقق إلى رقم هاتفك',
-      devOtp: '1234',
+      message: 'إذا كانت البيانات مسجلة لدينا فسيصلك رمز التحقق على الرقم 010••••••00.',
+      devOtp: '123456',
+      maskedMobile: '010••••••00',
+      resendAfterSeconds: 60,
+      expiresInSeconds: 300,
     };
   }
 
   async verifyOtp(params: VerifyOtpParams): Promise<AuthSession> {
     await new Promise((res) => setTimeout(res, 500));
-    if (params.otp !== '1234' && params.otp.length < 4) {
+    if (params.otp !== '123456' && params.otp !== '1234' && params.otp.length < 4) {
       throw new Error('رمز التحقق غير صحيح');
     }
     return this.buildSession();

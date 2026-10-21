@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { fonts, useThemeStore } from '@/core/theme';
@@ -6,10 +6,9 @@ import type { HealthUnit } from '../entities/HealthUnit';
 
 type FamilyDoctorCardProps = {
   doctor: HealthUnit['assignedDoctor'];
-  onBookAppointment?: () => void;
 };
 
-export function FamilyDoctorCard({ doctor, onBookAppointment }: FamilyDoctorCardProps) {
+export function FamilyDoctorCard({ doctor }: FamilyDoctorCardProps) {
   const isDark = useThemeStore((state) => state.isDark);
 
   return (
@@ -61,12 +60,13 @@ export function FamilyDoctorCard({ doctor, onBookAppointment }: FamilyDoctorCard
 
           <View style={styles.clinicRow}>
             <Ionicons
-              name="business-outline"
-              size={14}
+              name="location-outline"
+              size={13}
               color={isDark ? '#26D0CE' : '#00838F'}
             />
             <Text style={[styles.clinicText, { color: isDark ? '#C5D8E2' : '#3F5967' }]}>
               {doctor.clinicName}
+              {doctor.roomNumber ? ` • ${doctor.roomNumber}` : ''}
             </Text>
           </View>
         </View>
@@ -153,33 +153,65 @@ export function FamilyDoctorCard({ doctor, onBookAppointment }: FamilyDoctorCard
         </View>
       </View>
 
-      {/* Appointment Booking CTA */}
-      <Pressable
+      {/* Clinic Contact & Direct Extension Banner */}
+      <View
         style={[
-          styles.ctaBtn,
+          styles.contactBanner,
           {
-            backgroundColor: isDark ? 'rgba(38, 208, 206, 0.14)' : '#F0FDFA',
-            borderColor: isDark ? 'rgba(38, 208, 206, 0.35)' : '#99F6E4',
+            backgroundColor: isDark ? 'rgba(2, 44, 59, 0.5)' : '#F0FDFA',
+            borderColor: isDark ? 'rgba(38, 208, 206, 0.22)' : '#CCFBF1',
           },
         ]}
-        onPress={onBookAppointment}
-        accessibilityRole="button"
-        accessibilityLabel="حجز موعد كشف مع طبيب الأسرة"
       >
-        <Ionicons
-          name="calendar-outline"
-          size={16}
-          color={isDark ? '#26D0CE' : '#0D9488'}
-        />
-        <Text style={[styles.ctaBtnText, { color: isDark ? '#26D0CE' : '#0F766E' }]}>
-          حجز موعد كشف مع طبيب الأسرة
-        </Text>
-        <Ionicons
-          name="chevron-back"
-          size={16}
-          color={isDark ? '#26D0CE' : '#0D9488'}
-        />
-      </Pressable>
+        <View style={styles.contactDetails}>
+          <View style={styles.contactTitleRow}>
+            <Ionicons
+              name="call-outline"
+              size={13}
+              color={isDark ? '#26D0CE' : '#00838F'}
+            />
+            <Text style={[styles.contactLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+              هاتف العيادة والتحويلة
+            </Text>
+          </View>
+          <Text style={[styles.contactPhone, { color: isDark ? '#FFFFFF' : '#082531' }]}>
+            {doctor.phone || '0663221450'}
+            {doctor.extension ? `  (تحويلة ${doctor.extension})` : ''}
+          </Text>
+          <Text style={[styles.contactNote, { color: isDark ? '#26D0CE' : '#0D9488' }]}>
+            {doctor.consultationHours || 'متاح للاستفسار أثناء مواعيد العيادة'}
+          </Text>
+        </View>
+
+        <Pressable
+          style={[
+            styles.callBtn,
+            {
+              backgroundColor: isDark ? '#26D0CE' : '#00838F',
+            },
+          ]}
+          onPress={() => {
+            const phoneToCall = doctor.phone || '0663221450';
+            Linking.openURL(`tel:${phoneToCall}`).catch(() => {});
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="الاتصال بالعيادة"
+        >
+          <Ionicons
+            name="call"
+            size={13}
+            color={isDark ? '#051E28' : '#FFFFFF'}
+          />
+          <Text
+            style={[
+              styles.callBtnText,
+              { color: isDark ? '#051E28' : '#FFFFFF' },
+            ]}
+          >
+            اتصال
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -301,17 +333,52 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: fonts.bold,
   },
-  ctaBtn: {
+  contactBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 10,
+  },
+  contactDetails: {
+    flex: 1,
+    alignItems: 'flex-start',
+    gap: 2,
+  },
+  contactTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  contactLabel: {
+    fontSize: 11,
+    fontFamily: fonts.medium,
+    textAlign: 'right',
+  },
+  contactPhone: {
+    fontSize: 13,
+    fontFamily: fonts.bold,
+    textAlign: 'right',
+  },
+  contactNote: {
+    fontSize: 10.5,
+    fontFamily: fonts.medium,
+    textAlign: 'right',
+  },
+  callBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 11,
-    borderRadius: 12,
-    borderWidth: 1,
+    gap: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
-  ctaBtnText: {
-    fontSize: 13,
+  callBtnText: {
+    fontSize: 12,
     fontFamily: fonts.bold,
   },
 });

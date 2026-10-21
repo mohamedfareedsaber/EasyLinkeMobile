@@ -9,8 +9,11 @@ export type RequestOtpParams = {
 
 export type RequestOtpResult = {
   message: string;
-  /** Available only in test environment */
+  /** Available only in test environment when returned by the backend response */
   devOtp?: string;
+  maskedMobile?: string;
+  resendAfterSeconds?: number;
+  expiresInSeconds?: number;
 };
 
 export type VerifyOtpParams = {

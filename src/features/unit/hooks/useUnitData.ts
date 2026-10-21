@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
+import { env } from '@/core/config/env';
 import { repositories } from '@/data';
+import { useAuthSessionStore } from '@/features/auth/session/authSessionStore';
 import type { HealthUnit } from '../entities/HealthUnit';
 import { mockHealthUnit } from '../mock/mockHealthUnit';
 
@@ -13,6 +15,16 @@ export function useUnitData() {
     let isMounted = true;
 
     async function loadUnit() {
+      const sessionToken = useAuthSessionStore.getState().sessionToken;
+      if (env.isDemoMode || sessionToken === 'demo-session-token') {
+        if (isMounted) {
+          setUnit(mockHealthUnit);
+          setIsLoading(false);
+          setIsNotRegistered(false);
+        }
+        return;
+      }
+
       try {
         const [clinicData, referralsData] = await Promise.all([
           repositories.clinic.getMyClinic(),

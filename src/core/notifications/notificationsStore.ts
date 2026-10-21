@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 
 import { repositories } from '@/data';
+import { env } from '@/core/config/env';
+import { useAuthSessionStore } from '@/features/auth/session/authSessionStore';
 import type { PatientNotification } from '@/data/api/ApiNotificationsRepository';
 
 export type NotificationType = 'appointment' | 'request' | 'referral' | 'system';
@@ -79,6 +81,11 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
   lastFetchedAt: null,
 
   fetchUnreadCount: async () => {
+    const sessionToken = useAuthSessionStore.getState().sessionToken;
+    if (env.isDemoMode || sessionToken === 'demo-session-token') {
+      return get().unreadCount;
+    }
+
     try {
       const data = await repositories.notifications.getUnreadCount();
       set({ unreadCount: data.unreadCount });
@@ -89,6 +96,35 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
   },
 
   fetchNotifications: async () => {
+    const sessionToken = useAuthSessionStore.getState().sessionToken;
+    if (env.isDemoMode || sessionToken === 'demo-session-token') {
+      set({
+        notifications: [
+          {
+            id: 'notif-demo-1',
+            title: 'مرحباً بك في تطبيق تأميني',
+            message: 'تم تفعيل حسابك التجريبي بنجاح، يمكنك استعراض كافة الخدمات والطلبات الطبية.',
+            type: 'system',
+            timestamp: 'الآن',
+            read: false,
+            createdAt: new Date().toISOString(),
+          },
+          {
+            id: 'notif-demo-2',
+            title: 'تصريح إحالة معتمد',
+            message: 'تم اعتماد تصريح الإحالة إلى مستشفى السلام الدولي التخصصي بنجاح.',
+            type: 'referral',
+            timestamp: 'منذ ساعتين',
+            read: true,
+            createdAt: new Date(Date.now() - 7200000).toISOString(),
+          },
+        ],
+        unreadCount: 1,
+        isLoading: false,
+      });
+      return;
+    }
+
     set({ isLoading: true });
     try {
       const data = await repositories.notifications.getNotifications({
@@ -111,6 +147,9 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
   },
 
   pollSince: async () => {
+    const sessionToken = useAuthSessionStore.getState().sessionToken;
+    if (env.isDemoMode || sessionToken === 'demo-session-token') return;
+
     const { lastFetchedAt, notifications } = get();
     try {
       const data = await repositories.notifications.getNotifications({

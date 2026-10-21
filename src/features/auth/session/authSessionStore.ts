@@ -20,7 +20,7 @@ type AuthSessionState = {
   initSession: () => Promise<void>;
 };
 
-export const useAuthSessionStore = create<AuthSessionState>((set) => ({
+export const useAuthSessionStore = create<AuthSessionState>((set, get) => ({
   sessionToken: env.isDemoMode ? 'demo-session-token' : null,
   beneficiary: env.isDemoMode ? mockBeneficiary : null,
   isLoadingSession: true,
@@ -36,7 +36,14 @@ export const useAuthSessionStore = create<AuthSessionState>((set) => ({
     try {
       const storedToken = await tokenStorage.getStoredAccessToken();
       if (storedToken) {
-        set({ sessionToken: storedToken, isLoadingSession: false });
+        set({
+          sessionToken: storedToken,
+          beneficiary:
+            storedToken === 'demo-session-token'
+              ? mockBeneficiary
+              : get().beneficiary,
+          isLoadingSession: false,
+        });
       } else {
         set({
           sessionToken: env.isDemoMode ? 'demo-session-token' : null,
@@ -51,6 +58,10 @@ export const useAuthSessionStore = create<AuthSessionState>((set) => ({
 }));
 
 // Automatically clear session if an API call fails with 401 and refresh token is invalid
+// Never clear session if user is in demo mode
 setOnUnauthorizedCallback(() => {
-  useAuthSessionStore.getState().clearSession();
+  const currentToken = useAuthSessionStore.getState().sessionToken;
+  if (currentToken && currentToken !== 'demo-session-token') {
+    useAuthSessionStore.getState().clearSession();
+  }
 });

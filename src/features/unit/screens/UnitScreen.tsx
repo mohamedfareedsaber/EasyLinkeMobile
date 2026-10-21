@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -10,7 +9,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, spacing, useThemeStore } from '@/core/theme';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
-import { AppointmentBookingModal } from '../components/AppointmentBookingModal';
 import { FamilyDoctorCard } from '../components/FamilyDoctorCard';
 import { UnitHeroCard } from '../components/UnitHeroCard';
 import { UnitJourneyStepper } from '../components/UnitJourneyStepper';
@@ -22,7 +20,6 @@ export function UnitScreen() {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useThemeStore();
   const { unit, isNotRegistered, isLoading } = useUnitData();
-  const [bookingModalVisible, setBookingModalVisible] = useState(false);
 
   if (isLoading) {
     return (
@@ -90,10 +87,7 @@ export function UnitScreen() {
         <UnitHeroCard unit={unit} />
 
         {/* 2. Assigned Family Doctor Profile Card */}
-        <FamilyDoctorCard
-          doctor={unit.assignedDoctor}
-          onBookAppointment={() => setBookingModalVisible(true)}
-        />
+        <FamilyDoctorCard doctor={unit.assignedDoctor} />
 
         {/* 3. Care & Referral Journey Stepper (رحلة الحصول على الخدمة) */}
         <UnitJourneyStepper steps={unit.journeySteps} />
@@ -104,14 +98,6 @@ export function UnitScreen() {
         {/* 5. Unit Clinics & Medical Services (الخدمات والعيادات المتاحة) */}
         <UnitServicesGrid services={unit.services} />
       </ScrollView>
-
-      {/* Custom Modal for Doctor Appointment Confirmation */}
-      <AppointmentBookingModal
-        visible={bookingModalVisible}
-        onClose={() => setBookingModalVisible(false)}
-        doctor={unit.assignedDoctor}
-        unitName={unit.name}
-      />
     </View>
   );
 }

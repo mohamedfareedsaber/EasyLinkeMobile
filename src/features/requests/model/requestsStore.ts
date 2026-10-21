@@ -4,6 +4,7 @@ import type { Ionicons } from '@expo/vector-icons';
 
 import { repositories } from '@/data';
 import { env } from '@/core/config/env';
+import { useAuthSessionStore } from '@/features/auth/session/authSessionStore';
 import { useNotificationsStore } from '@/core/notifications/notificationsStore';
 import type { MedicalRequest, MedicalRequestStatus } from '../entities/MedicalRequest';
 import { mockMedicalRequests } from '../mock/mockRequestsData';
@@ -138,7 +139,8 @@ export const useRequestsStore = create<RequestsState>((set) => ({
   isLoading: false,
 
   fetchRequests: async () => {
-    if (env.isDemoMode) return;
+    const sessionToken = useAuthSessionStore.getState().sessionToken;
+    if (env.isDemoMode || sessionToken === 'demo-session-token') return;
 
     set({ isLoading: true });
     try {

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -33,6 +34,7 @@ export function LoginScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { colors, isDark, toggleTheme } = useThemeStore();
+  const otpInputRef = useRef<any>(null);
   const {
     step,
     nationalId,
@@ -42,6 +44,8 @@ export function LoginScreen() {
     otp,
     setOtp,
     devOtp,
+    maskedMobile,
+    infoMessage,
     errorMessage,
     isSubmitting,
     countdown,
@@ -73,53 +77,78 @@ export function LoginScreen() {
           <View style={[styles.ring, { width: 330, height: 330, borderRadius: 165, opacity: 0.06 }]} />
         </View>
 
-        {/* Top Minimal Settings Bar: Language & Dark/Light Toggles */}
+        {/* Top Minimal Settings Bar: Language & Dark/Light Toggles + Back button in OTP mode */}
         <View style={styles.topBar}>
-          <Pressable
-            style={styles.iconPill}
-            onPress={() => {
-              const nextLng = i18n.language === 'ar' ? 'en' : 'ar';
-              void i18n.changeLanguage(nextLng);
-            }}
-            accessibilityLabel="Language"
-          >
-            <Ionicons name="globe-outline" size={14} color="#D0EBF0" />
-            <Text style={styles.iconPillText}>{i18n.language === 'ar' ? 'EN' : 'عربي'}</Text>
-          </Pressable>
+          {step === 'otp' ? (
+            <Pressable
+              style={styles.backPill}
+              onPress={backToInput}
+              accessibilityLabel="العودة"
+            >
+              <Ionicons
+                name={isRtl ? 'chevron-forward' : 'chevron-back'}
+                size={16}
+                color="#D0EBF0"
+              />
+              <Text style={styles.backPillText}>العودة</Text>
+            </Pressable>
+          ) : (
+            <View />
+          )}
 
-          <Pressable
-            style={styles.iconPill}
-            onPress={toggleTheme}
-            accessibilityLabel="Theme"
-          >
-            <Ionicons
-              name={isDark ? 'sunny-outline' : 'moon-outline'}
-              size={14}
-              color="#D0EBF0"
-            />
-          </Pressable>
+          <View style={styles.topBarActions}>
+            <Pressable
+              style={styles.iconPill}
+              onPress={() => {
+                const nextLng = i18n.language === 'ar' ? 'en' : 'ar';
+                void i18n.changeLanguage(nextLng);
+              }}
+              accessibilityLabel="Language"
+            >
+              <Ionicons name="globe-outline" size={14} color="#D0EBF0" />
+              <Text style={styles.iconPillText}>{i18n.language === 'ar' ? 'EN' : 'عربي'}</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.iconPill}
+              onPress={toggleTheme}
+              accessibilityLabel="Theme"
+            >
+              <Ionicons
+                name={isDark ? 'sunny-outline' : 'moon-outline'}
+                size={14}
+                color="#D0EBF0"
+              />
+            </Pressable>
+          </View>
         </View>
 
         {/* Circular Emblem Badge */}
-        <BrandLogo variant="login" size={82} />
+        <BrandLogo variant="login" size={step === 'otp' ? 56 : 82} />
 
         {/* Gateway Pill Badge */}
         <View style={styles.gatewayBadge}>
-          <Text style={styles.gatewayBadgeText}>{t('login.gatewayBadge')}</Text>
+          <Text style={styles.gatewayBadgeText}>
+            {step === 'otp' ? 'التحقق من الهوية • تأكيد الحساب' : t('login.gatewayBadge')}
+          </Text>
         </View>
 
-        {/* Hero Title & Body */}
-        <Text style={styles.heroTitle}>
-          {isRtl ? 'كل رعايتك الصحية\nفى مكان واحد' : t('login.heroTitle')}
-        </Text>
-        <Text style={styles.heroBody}>{t('login.heroBody')}</Text>
+        {step === 'input' ? (
+          <>
+            {/* Hero Title & Body */}
+            <Text style={styles.heroTitle}>
+              {isRtl ? 'كل رعايتك الصحية\nفى مكان واحد' : t('login.heroTitle')}
+            </Text>
+            <Text style={styles.heroBody}>{t('login.heroBody')}</Text>
 
-        {/* Three Healthcare Feature Cards (Native RTL: 1st=Right, 3rd=Left) */}
-        <View style={styles.featuresRow}>
-          <FeatureChip icon="medical-outline" label={t('login.featureServices')} />
-          <FeatureChip icon="people-outline" label={t('login.featureFamily')} />
-          <FeatureChip icon="document-text-outline" label={t('login.featureRequests')} />
-        </View>
+            {/* Three Healthcare Feature Cards (Native RTL: 1st=Right, 3rd=Left) */}
+            <View style={styles.featuresRow}>
+              <FeatureChip icon="medical-outline" label={t('login.featureServices')} />
+              <FeatureChip icon="people-outline" label={t('login.featureFamily')} />
+              <FeatureChip icon="document-text-outline" label={t('login.featureRequests')} />
+            </View>
+          </>
+        ) : null}
       </LinearGradient>
 
       {/* Sheet Content Card */}
@@ -155,7 +184,7 @@ export function LoginScreen() {
           </Text>
           <Text style={[styles.welcomeSubtitle, { color: isDark ? colors.textMuted : '#64748B' }]}>
             {step === 'otp'
-              ? t('login.sentTo', { mobile })
+              ? t('login.sentTo', { mobile: maskedMobile || mobile })
               : t('login.welcomeSubtitle')}
           </Text>
 
@@ -238,7 +267,29 @@ export function LoginScreen() {
               </View>
 
               {errorMessage ? (
-                <Text style={styles.error}>{errorMessage}</Text>
+                <View
+                  style={[
+                    styles.errorAlert,
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(239, 68, 68, 0.12)'
+                        : '#FEF2F2',
+                      borderColor: isDark
+                        ? 'rgba(239, 68, 68, 0.35)'
+                        : '#FCA5A5',
+                    },
+                  ]}
+                >
+                  <Ionicons name="alert-circle" size={18} color="#EF4444" />
+                  <Text
+                    style={[
+                      styles.errorAlertText,
+                      { color: isDark ? '#FCA5A5' : '#B91C1C' },
+                    ]}
+                  >
+                    {errorMessage}
+                  </Text>
+                </View>
               ) : null}
 
               {/* Submit Button */}
@@ -267,81 +318,183 @@ export function LoginScreen() {
                 style={[
                   styles.summaryCard,
                   {
-                    backgroundColor: isDark ? 'rgba(38, 208, 206, 0.08)' : '#E0F7FA',
-                    borderColor: isDark ? 'rgba(38, 208, 206, 0.25)' : '#B2EBF2',
+                    backgroundColor: isDark ? 'rgba(38, 208, 206, 0.08)' : '#F0FDFA',
+                    borderColor: isDark ? 'rgba(38, 208, 206, 0.22)' : '#CCFBF1',
                   },
                 ]}
               >
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.summaryPhone, { color: isDark ? '#FFFFFF' : '#006064' }]}>
-                    {mobile}
-                  </Text>
-                  <Text style={[styles.summaryId, { color: isDark ? colors.textMuted : '#00838F' }]}>
+                <View style={styles.summaryInfo}>
+                  <View style={styles.summaryPhoneRow}>
+                    <Ionicons
+                      name="phone-portrait-outline"
+                      size={16}
+                      color={isDark ? '#26D0CE' : '#00838F'}
+                    />
+                    <Text
+                      style={[
+                        styles.summaryPhone,
+                        { color: isDark ? '#FFFFFF' : '#006064' },
+                      ]}
+                    >
+                      {maskedMobile || mobile}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.summaryId,
+                      { color: isDark ? colors.textMuted : '#64748B' },
+                    ]}
+                  >
                     {t('login.nationalIdLabel')}: {nationalId}
                   </Text>
                 </View>
+
                 <Pressable
                   onPress={backToInput}
-                  style={styles.editButton}
+                  style={[
+                    styles.editButton,
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(38, 208, 206, 0.14)'
+                        : '#E0F7FA',
+                    },
+                  ]}
                   hitSlop={8}
                 >
-                  <Ionicons name="pencil-outline" size={14} color="#00838F" />
+                  <Ionicons name="pencil-outline" size={13} color="#00838F" />
                   <Text style={styles.editButtonText}>{t('login.editPhone')}</Text>
                 </Pressable>
               </View>
 
-              {/* Test OTP Hint badge if devOtp present */}
-              {devOtp ? (
-                <View style={styles.devOtpBadge}>
-                  <Text style={styles.devOtpText}>
-                    {t('login.devOtpBadge')} {devOtp}
+              {/* Server Info Message from Response */}
+              {infoMessage ? (
+                <View
+                  style={[
+                    styles.infoNotice,
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(38, 208, 206, 0.08)'
+                        : '#F0FDFA',
+                      borderColor: isDark
+                        ? 'rgba(38, 208, 206, 0.25)'
+                        : '#99F6E4',
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={16}
+                    color={isDark ? '#26D0CE' : '#0D9488'}
+                  />
+                  <Text
+                    style={[
+                      styles.infoNoticeText,
+                      { color: isDark ? '#D0EBF0' : '#115E59' },
+                    ]}
+                  >
+                    {infoMessage}
                   </Text>
                 </View>
               ) : null}
 
-              {/* OTP Input */}
-              <Text style={[styles.label, { color: isDark ? '#FFFFFF' : '#082531' }]}>
-                {t('login.otpLabel')}
-              </Text>
-              <View
-                style={[
-                  styles.inputRow,
-                  {
-                    backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
-                    borderColor: isDark ? colors.border : '#E2E8F0',
-                  },
-                ]}
-              >
-                <View
+              {/* Dev OTP Quick-Fill Badge */}
+              {devOtp ? (
+                <Pressable
                   style={[
-                    styles.inputBadge,
-                    { backgroundColor: isDark ? 'rgba(38, 208, 206, 0.15)' : '#E0F7FA' },
-                  ]}
-                >
-                  <Ionicons name="lock-closed-outline" size={17} color="#00838F" />
-                </View>
-                <TextInput
-                  value={otp}
-                  onChangeText={setOtp}
-                  placeholder={t('login.otpPlaceholder')}
-                  placeholderTextColor={isDark ? colors.textMuted : '#94A3B8'}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  style={[
-                    styles.input,
+                    styles.devOtpBadge,
                     {
-                      color: isDark ? '#FFFFFF' : '#082531',
-                      textAlign: 'center',
-                      letterSpacing: 6,
-                      fontSize: 18,
-                      fontWeight: '700',
+                      backgroundColor: isDark
+                        ? 'rgba(245, 158, 11, 0.15)'
+                        : '#FEF3C7',
+                      borderColor: isDark
+                        ? 'rgba(245, 158, 11, 0.4)'
+                        : '#FDE68A',
                     },
                   ]}
+                  onPress={() => setOtp(devOtp)}
+                  accessibilityRole="button"
+                  accessibilityLabel="تعبئة رمز التحقق"
+                >
+                  <Ionicons name="flash" size={14} color="#D97706" />
+                  <Text style={styles.devOtpText}>
+                    رمز التحقق التجريبي: {devOtp} (اضغط للتعبئة)
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              {/* 6-Digit OTP Label */}
+              <Text style={[styles.label, { color: isDark ? '#FFFFFF' : '#082531' }]}>
+                {t('login.otpLabel')} (6 أرقام)
+              </Text>
+
+              {/* 6-Digit OTP Boxes */}
+              <Pressable
+                style={styles.otpBoxesRow}
+                onPress={() => otpInputRef.current?.focus()}
+                accessibilityLabel="أدخل رمز التحقق المكون من 6 أرقام"
+              >
+                {[0, 1, 2, 3, 4, 5].map((index) => {
+                  const digit = otp[index] || '';
+                  const isCurrent =
+                    otp.length === index || (otp.length === 6 && index === 5);
+                  return (
+                    <View
+                      key={index}
+                      style={[
+                        styles.otpBox,
+                        {
+                          backgroundColor: isDark
+                            ? 'rgba(2, 44, 59, 0.5)'
+                            : '#F8FAFC',
+                          borderColor: isCurrent
+                            ? (isDark ? '#26D0CE' : '#00838F')
+                            : digit
+                            ? (isDark ? 'rgba(38, 208, 206, 0.5)' : '#00838F')
+                            : (isDark ? colors.border : '#E2E8F0'),
+                        },
+                        isCurrent && styles.otpBoxFocused,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.otpDigit,
+                          { color: isDark ? '#FFFFFF' : '#082531' },
+                        ]}
+                      >
+                        {digit}
+                      </Text>
+                    </View>
+                  );
+                })}
+
+                {/* Real hidden TextInput overlay */}
+                <TextInput
+                  ref={otpInputRef}
+                  value={otp}
+                  onChangeText={(val) => {
+                    const clean = val.replace(/[^0-9]/g, '').slice(0, 6);
+                    setOtp(clean);
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  autoFocus
+                  caretHidden
+                  style={styles.hiddenOtpInput}
+                  textContentType="oneTimeCode"
                 />
-              </View>
+              </Pressable>
 
               {/* Resend OTP button / timer */}
               <View style={styles.resendRow}>
+                <Ionicons
+                  name={countdown > 0 ? 'time-outline' : 'refresh-outline'}
+                  size={15}
+                  color={
+                    countdown > 0
+                      ? (isDark ? colors.textMuted : '#94A3B8')
+                      : (isDark ? colors.accent : '#00838F')
+                  }
+                />
                 <Pressable
                   disabled={countdown > 0 || isSubmitting}
                   onPress={() => void resendOtp()}
@@ -364,8 +517,35 @@ export function LoginScreen() {
                 </Pressable>
               </View>
 
+              {/* Error Alert Banner */}
               {errorMessage ? (
-                <Text style={styles.error}>{errorMessage}</Text>
+                <View
+                  style={[
+                    styles.errorAlert,
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(239, 68, 68, 0.12)'
+                        : '#FEF2F2',
+                      borderColor: isDark
+                        ? 'rgba(239, 68, 68, 0.35)'
+                        : '#FCA5A5',
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="alert-circle"
+                    size={16}
+                    color={isDark ? '#EF4444' : '#DC2626'}
+                  />
+                  <Text
+                    style={[
+                      styles.errorAlertText,
+                      { color: isDark ? '#EF4444' : '#DC2626' },
+                    ]}
+                  >
+                    {errorMessage}
+                  </Text>
+                </View>
               ) : null}
 
               {/* Verify Button */}
@@ -460,9 +640,31 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     width: '100%',
     marginBottom: 4,
     zIndex: 10,
+  },
+  topBarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  backPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.20)',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: radii.pill,
+  },
+  backPillText: {
+    color: '#D0EBF0',
+    fontSize: 12,
+    fontFamily: fonts.semiBold,
   },
   iconPill: {
     flexDirection: 'row',
@@ -676,6 +878,23 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semiBold,
     color: '#00838F',
   },
+  infoNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  infoNoticeText: {
+    flex: 1,
+    fontSize: 12,
+    fontFamily: fonts.medium,
+    lineHeight: 18,
+    textAlign: 'left',
+  },
   devOtpBadge: {
     backgroundColor: 'rgba(245, 158, 11, 0.12)',
     borderColor: 'rgba(245, 158, 11, 0.35)',
@@ -692,13 +911,84 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
   },
   resendRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
     marginTop: 8,
+    marginBottom: 4,
   },
   resendText: {
     fontSize: 13,
     fontFamily: fonts.semiBold,
+  },
+  summaryInfo: {
+    flex: 1,
+    alignItems: 'flex-start',
+    gap: 3,
+  },
+  summaryPhoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  otpBoxesRow: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+    marginVertical: 10,
+    position: 'relative',
+  },
+  otpBox: {
+    width: 48,
+    height: 54,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  otpBoxFocused: {
+    borderWidth: 2,
+    elevation: 3,
+    shadowColor: '#00838F',
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  otpDigit: {
+    fontSize: 22,
+    fontFamily: fonts.bold,
+    textAlign: 'center',
+  },
+  hiddenOtpInput: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0,
+  },
+  errorAlert: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  errorAlertText: {
+    fontSize: 12.5,
+    fontFamily: fonts.semiBold,
+    flex: 1,
+    textAlign: 'right',
   },
 });
 

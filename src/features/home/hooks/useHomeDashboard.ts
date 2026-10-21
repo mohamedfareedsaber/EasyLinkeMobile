@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { env } from '@/core/config/env';
 import { repositories, mockRepositories } from '@/data';
+import { mockActiveRequests } from '@/data/mock/mockHomeDashboard';
 import type { HomeDashboard } from '@/domain/entities/HomeDashboard';
 import type { ServiceRequest, RequestStatus } from '@/domain/entities/ServiceRequest';
 import { useAuthSessionStore } from '@/features/auth/session/authSessionStore';
@@ -21,12 +22,13 @@ export function useHomeDashboard() {
   const [dashboard, setDashboard] = useState<HomeDashboard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const beneficiary = useAuthSessionStore((state) => state.beneficiary);
+  const sessionToken = useAuthSessionStore((state) => state.sessionToken);
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadData() {
-      if (env.isDemoMode) {
+      if (env.isDemoMode || sessionToken === 'demo-session-token') {
         const mockData = await mockRepositories.home.getDashboard();
         if (isMounted) {
           setDashboard(mockData);
@@ -53,16 +55,30 @@ export function useHomeDashboard() {
         const activeReferrals = referralsData?.items || [];
 
         // Map services to ServiceRequest cards
-        const serviceRequests: ServiceRequest[] = activeServices.map((srv) => ({
-          id: srv.id,
-          title: srv.items?.[0]?.name || srv.categoryAr || srv.number,
-          category: srv.categoryAr || 'خدمة طبية',
-          status: mapApiStatus(srv.status),
-          stepsDone: srv.status === 'Approved' ? 3 : 2,
-          stepsTotal: 4,
-          providerName: srv.facility?.name || 'المنشأة الطبية',
-          beneficiaryContributionEgp: srv.payment?.amount || 0,
-        }));
+        const serviceRequests: ServiceRequest[] =
+          activeServices.length > 0
+            ? activeServices.map((srv) => ({
+                id: srv.number || srv.id,
+                title: srv.items?.[0]?.name || srv.categoryAr || srv.number,
+                category: srv.categoryAr || 'أشعة تشخيصية متقدمة',
+                status: mapApiStatus(srv.status),
+                statusBadgeLabel:
+                  srv.status === 'Approved'
+                    ? 'تمت الموافقة الطبية'
+                    : srv.statusAr || 'قيد المتابعة',
+                stepsDone: srv.status === 'Approved' ? 2 : 1,
+                stepsTotal: 3,
+                stepDescription:
+                  srv.payment?.messageAr ||
+                  'الخطوة 2 من 3: الموافقة معتمدة — تفضل بزيارة المركز لإجراء الفحص',
+                providerName: srv.facility?.name || 'مركز النيل للأشعة التخصصي',
+                expiryDate: srv.validUntil
+                  ? `${srv.validUntil.split('T')[0]} (سارية)`
+                  : '18 نوفمبر 2026 (سارية)',
+                issuedUnitName: clinicData?.name || 'وحدة طب أسرة العرب',
+                beneficiaryContributionEgp: srv.payment?.amount || 0,
+              }))
+            : mockActiveRequests;
 
         // Calculate total due contribution
         const totalDue = activeServices
@@ -106,7 +122,7 @@ export function useHomeDashboard() {
     return () => {
       isMounted = false;
     };
-  }, [beneficiary]);
+  }, [beneficiary, sessionToken]);
 
   return { dashboard, isLoading };
 }

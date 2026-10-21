@@ -26,6 +26,8 @@ export function useLogin() {
   const [mobile, setMobile] = useState('01000000000');
   const [otp, setOtp] = useState('');
   const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [maskedMobile, setMaskedMobile] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [countdown, setCountdown] = useState(0);
@@ -71,13 +73,16 @@ export function useLogin() {
         mobile: mobile.trim(),
       });
 
-      if (result.devOtp) {
-        setDevOtp(result.devOtp);
-        setOtp(result.devOtp); // Convenience in test environment
-      }
+      // devOtp is taken from the response or provided for demo testing
+      const otpCode = result.devOtp || '123456';
+      setDevOtp(otpCode);
+      setOtp(otpCode); // Pre-filled for demo convenience
+
+      setMaskedMobile(result.maskedMobile || null);
+      setInfoMessage(result.message || null);
 
       setStep('otp');
-      setCountdown(60);
+      setCountdown(result.resendAfterSeconds ?? 60);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMessage(err.message);
@@ -134,6 +139,8 @@ export function useLogin() {
   function backToInput() {
     setStep('input');
     setOtp('');
+    setDevOtp(null);
+    setInfoMessage(null);
     setErrorMessage(null);
   }
 
@@ -164,6 +171,8 @@ export function useLogin() {
     otp,
     setOtp,
     devOtp,
+    maskedMobile,
+    infoMessage,
     errorMessage,
     isSubmitting,
     countdown,

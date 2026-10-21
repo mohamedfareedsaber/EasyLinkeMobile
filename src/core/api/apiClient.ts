@@ -43,7 +43,7 @@ async function refreshAuthTokens(): Promise<string | null> {
   refreshPromise = (async () => {
     try {
       const currentRefreshToken = await tokenStorage.getRefreshToken();
-      if (!currentRefreshToken) {
+      if (!currentRefreshToken || currentRefreshToken === 'demo-refresh-token') {
         throw new Error('No refresh token available');
       }
 
@@ -76,9 +76,13 @@ async function refreshAuthTokens(): Promise<string | null> {
 
       return json.data.accessToken;
     } catch {
-      await tokenStorage.clearTokens();
-      if (onUnauthorizedCallback) {
-        onUnauthorizedCallback();
+      const isDemo =
+        (await tokenStorage.getStoredAccessToken()) === 'demo-session-token';
+      if (!isDemo) {
+        await tokenStorage.clearTokens();
+        if (onUnauthorizedCallback) {
+          onUnauthorizedCallback();
+        }
       }
       return null;
     } finally {
@@ -120,6 +124,9 @@ export async function apiRequest<T>(
 
   if (!skipAuth) {
     const accessToken = await tokenStorage.getStoredAccessToken();
+    if (accessToken === 'demo-session-token') {
+      throw new ApiError('جلسة تجريبية (Demo Session)', 401);
+    }
     if (accessToken) {
       headers.Authorization = `Bearer ${accessToken}`;
     }

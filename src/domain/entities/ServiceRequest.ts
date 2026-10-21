@@ -18,4 +18,8 @@ export type ServiceRequest = {
   providerName: string;
   /** Beneficiary co-pay in EGP */
   beneficiaryContributionEgp: number;
+  expiryDate?: string;
+  issuedUnitName?: string;
+  stepDescription?: string;
+  statusBadgeLabel?: string;
 };

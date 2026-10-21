@@ -106,23 +106,7 @@ export function RequestsStatsHeader({
         </View>
       </View>
 
-      {/* 2. New Request Action Trigger */}
-      {onNewRequestPress && (
-        <Pressable
-          style={[
-            styles.newRequestBtn,
-            {
-              backgroundColor: isDark ? '#26D0CE' : '#00838F',
-            },
-          ]}
-          onPress={onNewRequestPress}
-        >
-          <Ionicons name="add-circle-outline" size={19} color="#FFFFFF" />
-          <Text style={styles.newRequestBtnText}>تقديم طلب إحالة أو فحص طبي جديد</Text>
-        </Pressable>
-      )}
-
-      {/* 3. Modern Search Bar */}
+      {/* 2. Modern Search Bar */}
       <View
         style={[
           styles.searchBox,
@@ -283,24 +267,6 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontFamily: fonts.medium,
     textAlign: 'right',
-  },
-  newRequestBtn: {
-    height: 46,
-    borderRadius: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    shadowColor: '#00838F',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
-  newRequestBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontFamily: fonts.bold,
   },
   searchBox: {
     flexDirection: 'row',

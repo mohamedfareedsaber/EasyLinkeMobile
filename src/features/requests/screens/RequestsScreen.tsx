@@ -11,7 +11,6 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { fonts, radii, spacing, useThemeStore } from '@/core/theme';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
-import { CreateMedicalRequestModal } from '../components/CreateMedicalRequestModal';
 import {
   type FilterType,
   RequestsStatsHeader,
@@ -35,7 +34,6 @@ export function RequestsScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<FilterType>('all');
   const [selectedRequest, setSelectedRequest] = useState<MedicalRequest | null>(null);
-  const [createModalVisible, setCreateModalVisible] = useState(false);
 
   // Active requests: in_progress, awaiting_approval, or approved
   const activeCount = useMemo(
@@ -124,7 +122,6 @@ export function RequestsScreen() {
           selectedFilter={selectedFilter}
           onFilterChange={setSelectedFilter}
           countsByFilter={countsByFilter}
-          onNewRequestPress={() => setCreateModalVisible(true)}
         />
 
         {/* 2. Section Header: Title on Right, List Count on Left */}
@@ -221,12 +218,6 @@ export function RequestsScreen() {
         visible={!!selectedRequest}
         request={selectedRequest}
         onClose={() => setSelectedRequest(null)}
-      />
-
-      {/* Create Medical Request Modal */}
-      <CreateMedicalRequestModal
-        visible={createModalVisible}
-        onClose={() => setCreateModalVisible(false)}
       />
     </View>
   );

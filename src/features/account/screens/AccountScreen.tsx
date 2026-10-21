@@ -56,6 +56,7 @@ export function AccountScreen() {
     setLogoutModalVisible(false);
     void repositories.auth.logout().finally(() => {
       clearSession();
+      router.replace('/(auth)/login');
     });
   };
 
@@ -94,10 +95,10 @@ export function AccountScreen() {
       onPress: () => setNetworkModalVisible(true),
     },
     {
-      id: 'requests',
-      title: 'الشكاوى والطلبات',
-      subtitle: 'متابعة الإحالات والطلبات الطبية القائمة وتقديم طلب جديد',
-      iconName: 'chatbubble-ellipses-outline',
+      id: 'medical-records',
+      title: 'سجل الفحوصات والتقارير الطبية',
+      subtitle: 'التقارير المخبرية، نتائج الأشعة والملف الصحي الرقمي',
+      iconName: 'document-text-outline',
       onPress: () => router.push('/(app)/requests'),
     },
     {
@@ -183,8 +184,9 @@ export function AccountScreen() {
               styles.logoutText,
               { color: isDark ? '#EF4444' : '#DC2626' },
             ]}
+            numberOfLines={1}
           >
-            تسجيل الخروج من الحساب
+            تسجيل الخروج
           </Text>
         </Pressable>
       </ScrollView>
@@ -269,12 +271,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     height: 48,
+    paddingHorizontal: 16,
     borderRadius: radii.pill,
     borderWidth: 1,
     marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
   logoutText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontFamily: fonts.bold,
   },
 });
