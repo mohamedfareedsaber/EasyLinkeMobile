@@ -21,6 +21,7 @@ import { useHomeDashboard } from '@/features/home/hooks/useHomeDashboard';
 
 import { useState } from 'react';
 import { useNotificationsStore } from '@/core/notifications/notificationsStore';
+import { useNotificationPolling } from '@/core/notifications/useNotificationPolling';
 import { NotificationsModal } from '@/features/account/components/NotificationsModal';
 
 /**
@@ -34,10 +35,10 @@ export function HomeScreen() {
   const { dashboard, isLoading } = useHomeDashboard();
   const { colors, isDark } = useThemeStore();
 
+  useNotificationPolling();
+
   const [notificationsVisible, setNotificationsVisible] = useState(false);
-  const unreadCount = useNotificationsStore(
-    (state) => state.notifications.filter((n) => !n.read).length
-  );
+  const unreadCount = useNotificationsStore((state) => state.unreadCount);
 
   if (isLoading || !dashboard || !beneficiary) {
     return (

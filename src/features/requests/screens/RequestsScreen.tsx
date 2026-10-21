@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -26,6 +26,11 @@ export function RequestsScreen() {
   const { colors, isDark } = useThemeStore();
 
   const requests = useRequestsStore((state) => state.requests);
+  const fetchRequests = useRequestsStore((state) => state.fetchRequests);
+
+  useEffect(() => {
+    void fetchRequests();
+  }, [fetchRequests]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<FilterType>('all');

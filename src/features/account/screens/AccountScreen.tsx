@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -14,6 +14,7 @@ import { fonts, radii, spacing, useThemeStore } from '@/core/theme';
 import { useAuthSessionStore } from '@/features/auth/session/authSessionStore';
 import { repositories } from '@/data';
 import { BrandLogo } from '@/shared/ui/BrandLogo';
+import type { AccountProfile } from '../entities/AccountData';
 import { AccountHeroCard } from '../components/AccountHeroCard';
 import { AccountMenuSection, type AccountMenuItem } from '../components/AccountMenuSection';
 import { CoverageDetailModal } from '../components/CoverageDetailModal';
@@ -29,7 +30,18 @@ export function AccountScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { colors, isDark } = useThemeStore();
+  const beneficiary = useAuthSessionStore((state) => state.beneficiary);
   const clearSession = useAuthSessionStore((state) => state.clearSession);
+
+  // Merge live beneficiary profile from API me endpoint
+  const userProfile: AccountProfile = useMemo(() => ({
+    ...mockAccountProfile,
+    fullName: beneficiary?.fullName || mockAccountProfile.fullName,
+    benefitNumber: beneficiary?.benefitNumber || mockAccountProfile.benefitNumber,
+    nationalId: beneficiary?.nationalId || mockAccountProfile.nationalId,
+    coverageStatus: beneficiary?.coverageStatus === 'inactive' ? 'inactive' : 'active',
+    coverageStatusLabel: beneficiary?.coverageStatus === 'inactive' ? 'التغطية غير سارية' : 'التغطية سارية ومفعلة',
+  }), [beneficiary]);
 
   // Modal visibility states
   const [familyModalVisible, setFamilyModalVisible] = useState(false);
@@ -128,7 +140,7 @@ export function AccountScreen() {
         </View>
 
         {/* 1. Account Hero Card */}
-        <AccountHeroCard profile={mockAccountProfile} />
+        <AccountHeroCard profile={userProfile} />
 
         {/* 2. Menu Section 1: Entitlement Profile */}
         <AccountMenuSection

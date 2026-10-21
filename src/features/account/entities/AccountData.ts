@@ -14,7 +14,7 @@ export type AccountProfile = {
   benefitNumber: string;
   familyFileId: string;
   governorate: string;
-  coverageStatus: 'active' | 'suspended';
+  coverageStatus: 'active' | 'suspended' | 'inactive';
   coverageStatusLabel: string;
   employerCategory: string;
   familyMembersCount: number;

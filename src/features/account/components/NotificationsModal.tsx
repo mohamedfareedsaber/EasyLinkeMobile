@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -21,8 +22,27 @@ type NotifFilter = 'all' | 'unread' | 'appointment' | 'request';
 
 export function NotificationsModal({ visible, onClose }: NotificationsModalProps) {
   const { colors, isDark } = useThemeStore();
-  const { notifications, markAsRead, markAllAsRead, clearAll } = useNotificationsStore();
+  const {
+    notifications,
+    unreadCount,
+    isLoading,
+    fetchNotifications,
+    pollSince,
+    markAsRead,
+    markAllAsRead,
+    clearAll,
+  } = useNotificationsStore();
   const [filter, setFilter] = useState<NotifFilter>('all');
+
+  useEffect(() => {
+    if (visible) {
+      if (notifications.length === 0) {
+        void fetchNotifications();
+      } else {
+        void pollSince();
+      }
+    }
+  }, [visible, notifications.length, fetchNotifications, pollSince]);
 
   const filtered = useMemo(() => {
     return notifications.filter((n) => {
@@ -32,11 +52,6 @@ export function NotificationsModal({ visible, onClose }: NotificationsModalProps
       return true;
     });
   }, [notifications, filter]);
-
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.read).length,
-    [notifications]
-  );
 
   return (
     <Modal
@@ -168,7 +183,13 @@ export function NotificationsModal({ visible, onClose }: NotificationsModalProps
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollBody}
           >
-            {filtered.length > 0 ? (
+            {isLoading && filtered.length === 0 ? (
+              <ActivityIndicator
+                size="large"
+                color={isDark ? '#26D0CE' : '#00838F'}
+                style={{ marginTop: 40 }}
+              />
+            ) : filtered.length > 0 ? (
               filtered.map((item) => {
                 const getIconInfo = () => {
                   switch (item.type) {
