@@ -19,6 +19,7 @@ type RequestDetailModalProps = {
   request: MedicalRequest | null;
 };
 
+
 export function RequestDetailModal({
   visible,
   onClose,
@@ -38,13 +39,13 @@ export function RequestDetailModal({
 
   const handleCallProvider = () => {
     if (request.providerPhone) {
-      Linking.openURL(`tel:${request.providerPhone}`).catch(() => {});
+      Linking.openURL(`tel:${request.providerPhone}`).catch(() => { });
     }
   };
 
   const handleOpenMaps = () => {
     const query = encodeURIComponent(`${request.providerName} ${request.providerAddress}`);
-    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`).catch(() => {});
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`).catch(() => { });
   };
 
   return (

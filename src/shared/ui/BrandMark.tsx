@@ -4,7 +4,7 @@ import { colors, radii } from '@/core/theme';
 
 /**
  * Compact EL mark for the digital insurance card (not the full wordmark).
- * Matches brand: E navy + L teal — launcher icon crop is a separate asset task.
+ * Matches brand: E navy + L teal — launcher icon uses the circular EL medallion.
  */
 export function BrandMark() {
   return (
